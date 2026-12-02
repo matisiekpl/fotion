@@ -1,0 +1,313 @@
+[
+  {
+    "kind": "varUint",
+    "value": 0,
+    "hex": "00"
+  },
+  {
+    "kind": "varUint",
+    "value": 1,
+    "hex": "01"
+  },
+  {
+    "kind": "varUint",
+    "value": 127,
+    "hex": "7f"
+  },
+  {
+    "kind": "varUint",
+    "value": 128,
+    "hex": "8001"
+  },
+  {
+    "kind": "varUint",
+    "value": 255,
+    "hex": "ff01"
+  },
+  {
+    "kind": "varUint",
+    "value": 256,
+    "hex": "8002"
+  },
+  {
+    "kind": "varUint",
+    "value": 16383,
+    "hex": "ff7f"
+  },
+  {
+    "kind": "varUint",
+    "value": 16384,
+    "hex": "808001"
+  },
+  {
+    "kind": "varUint",
+    "value": 2147483647,
+    "hex": "ffffffff07"
+  },
+  {
+    "kind": "varUint",
+    "value": 4294967295,
+    "hex": "ffffffff0f"
+  },
+  {
+    "kind": "varUint",
+    "value": 4294967296,
+    "hex": "8080808010"
+  },
+  {
+    "kind": "varUint",
+    "value": 9007199254740991,
+    "hex": "ffffffffffffff0f"
+  },
+  {
+    "kind": "varInt",
+    "value": 0,
+    "hex": "00"
+  },
+  {
+    "kind": "varInt",
+    "value": 1,
+    "hex": "01"
+  },
+  {
+    "kind": "varInt",
+    "value": -1,
+    "hex": "41"
+  },
+  {
+    "kind": "varInt",
+    "value": 63,
+    "hex": "3f"
+  },
+  {
+    "kind": "varInt",
+    "value": 64,
+    "hex": "8001"
+  },
+  {
+    "kind": "varInt",
+    "value": -63,
+    "hex": "7f"
+  },
+  {
+    "kind": "varInt",
+    "value": -64,
+    "hex": "c001"
+  },
+  {
+    "kind": "varInt",
+    "value": 8191,
+    "hex": "bf7f"
+  },
+  {
+    "kind": "varInt",
+    "value": -8192,
+    "hex": "c08001"
+  },
+  {
+    "kind": "varInt",
+    "value": 2147483647,
+    "hex": "bfffffff0f"
+  },
+  {
+    "kind": "varInt",
+    "value": -2147483648,
+    "hex": "c080808010"
+  },
+  {
+    "kind": "varInt",
+    "value": 1099511627776,
+    "hex": "808080808040"
+  },
+  {
+    "kind": "varInt",
+    "value": -1099511627776,
+    "hex": "c08080808040"
+  },
+  {
+    "kind": "varString",
+    "value": "",
+    "hex": "00"
+  },
+  {
+    "kind": "varString",
+    "value": "hello",
+    "hex": "0568656c6c6f"
+  },
+  {
+    "kind": "varString",
+    "value": "zażółć gęślą jaźń",
+    "hex": "1a7a61c5bcc3b3c582c4872067c499c59b6cc485206a61c5bac584"
+  },
+  {
+    "kind": "varString",
+    "value": "emoji 😀 and 𝄞",
+    "hex": "13656d6f6a6920f09f988020616e6420f09d849e"
+  },
+  {
+    "kind": "varString",
+    "value": "\n\t\"quoted\"",
+    "hex": "0a0a092271756f74656422"
+  },
+  {
+    "kind": "any",
+    "value": null,
+    "hex": "7e"
+  },
+  {
+    "kind": "any",
+    "value": true,
+    "hex": "78"
+  },
+  {
+    "kind": "any",
+    "value": false,
+    "hex": "79"
+  },
+  {
+    "kind": "any",
+    "value": 0,
+    "hex": "7d00"
+  },
+  {
+    "kind": "any",
+    "value": 1,
+    "hex": "7d01"
+  },
+  {
+    "kind": "any",
+    "value": -1,
+    "hex": "7d41"
+  },
+  {
+    "kind": "any",
+    "value": 63,
+    "hex": "7d3f"
+  },
+  {
+    "kind": "any",
+    "value": 64,
+    "hex": "7d8001"
+  },
+  {
+    "kind": "any",
+    "value": -64,
+    "hex": "7dc001"
+  },
+  {
+    "kind": "any",
+    "value": 2147483647,
+    "hex": "7dbfffffff0f"
+  },
+  {
+    "kind": "any",
+    "value": -2147483647,
+    "hex": "7dffffffff0f"
+  },
+  {
+    "kind": "any",
+    "value": -2147483648,
+    "hex": "7ccf000000"
+  },
+  {
+    "kind": "any",
+    "value": 4294967296,
+    "hex": "7c4f800000"
+  },
+  {
+    "kind": "any",
+    "value": 1099511627777,
+    "hex": "7b4270000000001000"
+  },
+  {
+    "kind": "any",
+    "value": 1.5,
+    "hex": "7c3fc00000"
+  },
+  {
+    "kind": "any",
+    "value": -0.5,
+    "hex": "7cbf000000"
+  },
+  {
+    "kind": "any",
+    "value": 0.1,
+    "hex": "7b3fb999999999999a"
+  },
+  {
+    "kind": "any",
+    "value": 1e+300,
+    "hex": "7b7e37e43c8800759c"
+  },
+  {
+    "kind": "any",
+    "value": 3000000000,
+    "hex": "7c4f32d05e"
+  },
+  {
+    "kind": "any",
+    "value": "",
+    "hex": "7700"
+  },
+  {
+    "kind": "any",
+    "value": "text",
+    "hex": "770474657874"
+  },
+  {
+    "kind": "any",
+    "value": "zażółć 😀",
+    "hex": "770f7a61c5bcc3b3c582c48720f09f9880"
+  },
+  {
+    "kind": "any",
+    "value": [],
+    "hex": "7500"
+  },
+  {
+    "kind": "any",
+    "value": [
+      1,
+      "a",
+      [
+        null,
+        true
+      ]
+    ],
+    "hex": "75037d0177016175027e78"
+  },
+  {
+    "kind": "any",
+    "value": {},
+    "hex": "7600"
+  },
+  {
+    "kind": "any",
+    "value": {
+      "a": 1,
+      "b": {
+        "c": [
+          true,
+          2.5
+        ]
+      },
+      "d": null
+    },
+    "hex": "760301617d010162760101637502787c4020000001647e"
+  },
+  {
+    "kind": "anyBytes",
+    "value": [
+      1,
+      2,
+      3,
+      255
+    ],
+    "hex": "7404010203ff"
+  },
+  {
+    "kind": "anyBigInt",
+    "value": "-1234567890123456789",
+    "hex": "7aeeddef0b82167eeb"
+  }
+]

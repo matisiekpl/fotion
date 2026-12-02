@@ -1,0 +1,144 @@
+{
+  "snapshot": {
+    "map": {
+      "type": "map",
+      "entries": {
+        "string": "value",
+        "integer": 42,
+        "float": 2.25,
+        "double": 0.3,
+        "boolean": false,
+        "null": null,
+        "object": {
+          "nested": {
+            "deep": [
+              1,
+              2,
+              3
+            ]
+          },
+          "label": "x"
+        },
+        "list": [
+          "a",
+          1,
+          null
+        ],
+        "bytes": {
+          "__bytes": [
+            9,
+            8,
+            7
+          ]
+        },
+        "nestedMap": {
+          "type": "map",
+          "entries": {
+            "inner": "yes"
+          }
+        },
+        "overwritten": "second"
+      }
+    },
+    "array": {
+      "type": "array",
+      "values": [
+        1,
+        {
+          "three": 3
+        },
+        [
+          4
+        ],
+        {
+          "type": "array",
+          "values": [
+            "x",
+            "y"
+          ]
+        },
+        true
+      ]
+    },
+    "text": {
+      "type": "ytext",
+      "delta": [
+        {
+          "insert": "Plain "
+        },
+        {
+          "insert": "bold",
+          "attributes": {
+            "bold": true
+          }
+        },
+        {
+          "insert": " "
+        },
+        {
+          "insert": {
+            "image": "picture.png"
+          }
+        },
+        {
+          "insert": " tail",
+          "attributes": {
+            "color": "#ff0000"
+          }
+        }
+      ]
+    }
+  },
+  "mapJson": {
+    "string": "value",
+    "integer": 42,
+    "float": 2.25,
+    "double": 0.3,
+    "boolean": false,
+    "null": null,
+    "object": {
+      "nested": {
+        "deep": [
+          1,
+          2,
+          3
+        ]
+      },
+      "label": "x"
+    },
+    "list": [
+      "a",
+      1,
+      null
+    ],
+    "bytes": {
+      "__bytes": [
+        9,
+        8,
+        7
+      ]
+    },
+    "nestedMap": {
+      "inner": "yes"
+    },
+    "overwritten": "second"
+  },
+  "arrayJson": [
+    1,
+    {
+      "three": 3
+    },
+    [
+      4
+    ],
+    [
+      "x",
+      "y"
+    ],
+    true
+  ],
+  "textString": "Plain bold  tail",
+  "stateVector": {
+    "5": 43
+  }
+}

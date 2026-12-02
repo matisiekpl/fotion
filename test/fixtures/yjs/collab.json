@@ -1,0 +1,219 @@
+{
+  "tree": {
+    "type": "fragment",
+    "children": [
+      {
+        "type": "element",
+        "nodeName": "heading",
+        "attributes": {
+          "level": 3,
+          "id": "h-1",
+          "textAlign": null
+        },
+        "children": [
+          {
+            "type": "text",
+            "delta": [
+              {
+                "insert": "A:",
+                "attributes": {
+                  "italic": true
+                }
+              },
+              {
+                "insert": "B:"
+              },
+              {
+                "insert": "Hello",
+                "attributes": {
+                  "underline": true
+                }
+              },
+              {
+                "insert": " "
+              },
+              {
+                "insert": "World",
+                "attributes": {
+                  "bold": true
+                }
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "type": "element",
+        "nodeName": "paragraph",
+        "attributes": {
+          "data": {
+            "list": [
+              1,
+              2.5,
+              {
+                "x": "y"
+              }
+            ],
+            "flag": true,
+            "nothing": null
+          },
+          "ratio": 0.75,
+          "count": 3000000000,
+          "indent": -5
+        },
+        "children": [
+          {
+            "type": "text",
+            "delta": [
+              {
+                "insert": "Link",
+                "attributes": {
+                  "link": {
+                    "href": "https://example.dev",
+                    "title": "Example"
+                  }
+                }
+              },
+              {
+                "insert": " 😀 emoji"
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "type": "element",
+        "nodeName": "bulletList",
+        "attributes": {},
+        "children": [
+          {
+            "type": "element",
+            "nodeName": "listItem",
+            "attributes": {},
+            "children": [
+              {
+                "type": "element",
+                "nodeName": "paragraph",
+                "attributes": {},
+                "children": [
+                  {
+                    "type": "text",
+                    "delta": [
+                      {
+                        "insert": "item one and two"
+                      }
+                    ]
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      }
+    ]
+  },
+  "string": "<heading id=\"h-1\" level=\"3\" textAlign=\"null\"><italic>A:</italic>B:<underline>Hello</underline> <bold>World</bold></heading><paragraph count=\"3000000000\" data=\"[object Object]\" indent=\"-5\" ratio=\"0.75\"><link href=\"https://example.dev\" title=\"Example\">Link</link> 😀 emoji</paragraph><bulletlist><listitem><paragraph>item one and two</paragraph></listitem></bulletlist>",
+  "stateVector": {
+    "1": 85,
+    "2": 5
+  },
+  "updateCount": 7,
+  "checkpointTree": {
+    "type": "fragment",
+    "children": [
+      {
+        "type": "element",
+        "nodeName": "heading",
+        "attributes": {
+          "level": 2,
+          "id": "h-1",
+          "textAlign": null
+        },
+        "children": [
+          {
+            "type": "text",
+            "delta": [
+              {
+                "insert": "Hello "
+              },
+              {
+                "insert": "World",
+                "attributes": {
+                  "bold": true
+                }
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "type": "element",
+        "nodeName": "paragraph",
+        "attributes": {
+          "data": {
+            "list": [
+              1,
+              2.5,
+              {
+                "x": "y"
+              }
+            ],
+            "flag": true,
+            "nothing": null
+          },
+          "ratio": 0.1,
+          "count": 3000000000,
+          "indent": -5
+        },
+        "children": [
+          {
+            "type": "text",
+            "delta": [
+              {
+                "insert": "Link",
+                "attributes": {
+                  "link": {
+                    "href": "https://example.dev",
+                    "title": "Example"
+                  }
+                }
+              },
+              {
+                "insert": " here 😀 emoji"
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "type": "element",
+        "nodeName": "bulletList",
+        "attributes": {},
+        "children": [
+          {
+            "type": "element",
+            "nodeName": "listItem",
+            "attributes": {},
+            "children": [
+              {
+                "type": "element",
+                "nodeName": "paragraph",
+                "attributes": {},
+                "children": [
+                  {
+                    "type": "text",
+                    "delta": [
+                      {
+                        "insert": "item one"
+                      }
+                    ]
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      }
+    ]
+  }
+}

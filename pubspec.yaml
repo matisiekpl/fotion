@@ -1,0 +1,32 @@
+name: fotion
+description: Notion-style block editor for Flutter that reads and writes the votion document format, with Yjs collaboration and custom blocks.
+version: 0.1.0
+homepage: https://github.com/matisiekpl/fotion
+repository: https://github.com/matisiekpl/fotion
+
+environment:
+  sdk: ^3.10.0
+  flutter: ">=3.38.0"
+
+dependencies:
+  collection: ^1.19.1
+  desktop_drop: ^0.9.2
+  file_picker: ^7.0.2
+  flutter:
+    sdk: flutter
+  html: ^0.15.7
+  intl: ^0.20.3
+  markdown: ^7.3.1
+  shared_preferences: ^2.5.6
+  url_launcher: ^6.3.3
+  uuid: ^4.6.0
+  video_player: ^2.14.1
+
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+  flutter_lints: ^6.0.0
+
+flutter:
+  assets:
+    - assets/emoji/

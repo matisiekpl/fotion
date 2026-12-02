@@ -1,0 +1,110 @@
+[
+  {
+    "target": "text",
+    "index": 2,
+    "assoc": 0,
+    "json": {
+      "type": {
+        "client": 7,
+        "clock": 1
+      },
+      "item": {
+        "client": 7,
+        "clock": 5
+      },
+      "assoc": 0
+    },
+    "hex": "00070500",
+    "absoluteAfter": 4
+  },
+  {
+    "target": "text",
+    "index": 6,
+    "assoc": 0,
+    "json": {
+      "type": {
+        "client": 7,
+        "clock": 1
+      },
+      "assoc": 0
+    },
+    "hex": "02070100",
+    "absoluteAfter": 7
+  },
+  {
+    "target": "text",
+    "index": 6,
+    "assoc": -1,
+    "json": {
+      "type": {
+        "client": 7,
+        "clock": 1
+      },
+      "item": {
+        "client": 7,
+        "clock": 8
+      },
+      "assoc": -1
+    },
+    "hex": "00070841",
+    "absoluteAfter": 7
+  },
+  {
+    "target": "text",
+    "index": 0,
+    "assoc": -1,
+    "json": {
+      "type": {
+        "client": 7,
+        "clock": 1
+      },
+      "assoc": -1
+    },
+    "hex": "02070141",
+    "absoluteAfter": 0
+  },
+  {
+    "target": "text",
+    "index": 4,
+    "assoc": -1,
+    "json": {
+      "type": {
+        "client": 7,
+        "clock": 1
+      },
+      "item": {
+        "client": 7,
+        "clock": 6
+      },
+      "assoc": -1
+    },
+    "hex": "00070641",
+    "absoluteAfter": 5
+  },
+  {
+    "target": "fragment",
+    "index": 1,
+    "assoc": 0,
+    "json": {
+      "tname": "doc",
+      "item": {
+        "client": 7,
+        "clock": 2
+      },
+      "assoc": 0
+    },
+    "hex": "00070200",
+    "absoluteAfter": 2
+  },
+  {
+    "target": "fragment",
+    "index": 2,
+    "assoc": 0,
+    "json": {
+      "tname": "doc",
+      "assoc": 0
+    },
+    "hex": "0103646f6300",
+    "absoluteAfter": 3
+  }
+]

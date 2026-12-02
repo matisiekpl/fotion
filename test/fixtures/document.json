@@ -1,0 +1,514 @@
+{
+  "type": "doc",
+  "content": [
+    {
+      "type": "heading",
+      "attrs": {
+        "id": "b-01",
+        "level": 1
+      },
+      "content": [
+        {
+          "type": "text",
+          "text": "Heading one"
+        }
+      ]
+    },
+    {
+      "type": "heading",
+      "attrs": {
+        "id": "b-02",
+        "level": 4
+      },
+      "content": [
+        {
+          "type": "text",
+          "text": "Heading four"
+        }
+      ]
+    },
+    {
+      "type": "paragraph",
+      "attrs": {
+        "id": "b-03"
+      },
+      "content": [
+        {
+          "type": "text",
+          "text": "Plain "
+        },
+        {
+          "type": "text",
+          "marks": [
+            {
+              "type": "bold"
+            }
+          ],
+          "text": "bold"
+        },
+        {
+          "type": "text",
+          "text": " "
+        },
+        {
+          "type": "text",
+          "marks": [
+            {
+              "type": "italic"
+            }
+          ],
+          "text": "italic"
+        },
+        {
+          "type": "text",
+          "text": " "
+        },
+        {
+          "type": "text",
+          "marks": [
+            {
+              "type": "underline"
+            }
+          ],
+          "text": "underline"
+        },
+        {
+          "type": "text",
+          "text": " "
+        },
+        {
+          "type": "text",
+          "marks": [
+            {
+              "type": "strike"
+            }
+          ],
+          "text": "strike"
+        },
+        {
+          "type": "text",
+          "text": " "
+        },
+        {
+          "type": "text",
+          "marks": [
+            {
+              "type": "code"
+            }
+          ],
+          "text": "code"
+        },
+        {
+          "type": "text",
+          "text": " "
+        },
+        {
+          "type": "text",
+          "marks": [
+            {
+              "type": "link",
+              "attrs": {
+                "href": "https://example.com",
+                "title": null
+              }
+            }
+          ],
+          "text": "link"
+        },
+        {
+          "type": "text",
+          "text": " "
+        },
+        {
+          "type": "text",
+          "marks": [
+            {
+              "type": "textColor",
+              "attrs": {
+                "color": "red"
+              }
+            }
+          ],
+          "text": "red"
+        },
+        {
+          "type": "text",
+          "text": " "
+        },
+        {
+          "type": "text",
+          "marks": [
+            {
+              "type": "highlight",
+              "attrs": {
+                "color": "yellow"
+              }
+            }
+          ],
+          "text": "marked"
+        },
+        {
+          "type": "hardBreak"
+        },
+        {
+          "type": "text",
+          "text": "after break"
+        }
+      ]
+    },
+    {
+      "type": "bulletList",
+      "attrs": {
+        "id": "b-04"
+      },
+      "content": [
+        {
+          "type": "listItem",
+          "attrs": {
+            "id": "b-05"
+          },
+          "content": [
+            {
+              "type": "paragraph",
+              "attrs": {
+                "id": "b-06"
+              },
+              "content": [
+                {
+                  "type": "text",
+                  "text": "Bullet"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "type": "listItem",
+          "attrs": {
+            "id": "b-07"
+          },
+          "content": [
+            {
+              "type": "paragraph",
+              "attrs": {
+                "id": "b-08"
+              },
+              "content": [
+                {
+                  "type": "text",
+                  "text": "Parent"
+                }
+              ]
+            },
+            {
+              "type": "bulletList",
+              "attrs": {
+                "id": "b-09"
+              },
+              "content": [
+                {
+                  "type": "listItem",
+                  "attrs": {
+                    "id": "b-10"
+                  },
+                  "content": [
+                    {
+                      "type": "paragraph",
+                      "attrs": {
+                        "id": "b-11"
+                      },
+                      "content": [
+                        {
+                          "type": "text",
+                          "text": "Child"
+                        }
+                      ]
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "type": "orderedList",
+      "attrs": {
+        "id": "b-12",
+        "start": 1,
+        "type": null
+      },
+      "content": [
+        {
+          "type": "listItem",
+          "attrs": {
+            "id": "b-13"
+          },
+          "content": [
+            {
+              "type": "paragraph",
+              "attrs": {
+                "id": "b-14"
+              },
+              "content": [
+                {
+                  "type": "text",
+                  "text": "First"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "type": "listItem",
+          "attrs": {
+            "id": "b-15"
+          },
+          "content": [
+            {
+              "type": "paragraph",
+              "attrs": {
+                "id": "b-16"
+              },
+              "content": [
+                {
+                  "type": "text",
+                  "text": "Second"
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "type": "taskList",
+      "attrs": {
+        "id": "b-17"
+      },
+      "content": [
+        {
+          "type": "taskItem",
+          "attrs": {
+            "id": "b-18",
+            "checked": true
+          },
+          "content": [
+            {
+              "type": "paragraph",
+              "attrs": {
+                "id": "b-19"
+              },
+              "content": [
+                {
+                  "type": "text",
+                  "text": "Done"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "type": "taskItem",
+          "attrs": {
+            "id": "b-20",
+            "checked": false
+          },
+          "content": [
+            {
+              "type": "paragraph",
+              "attrs": {
+                "id": "b-21"
+              },
+              "content": [
+                {
+                  "type": "text",
+                  "text": "Todo"
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "type": "details",
+      "attrs": {
+        "id": "b-22"
+      },
+      "content": [
+        {
+          "type": "detailsSummary",
+          "content": [
+            {
+              "type": "text",
+              "text": "Toggle title"
+            }
+          ]
+        },
+        {
+          "type": "detailsContent",
+          "content": [
+            {
+              "type": "paragraph",
+              "attrs": {
+                "id": "b-23"
+              },
+              "content": [
+                {
+                  "type": "text",
+                  "text": "Toggle body"
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "type": "blockquote",
+      "attrs": {
+        "id": "b-24"
+      },
+      "content": [
+        {
+          "type": "paragraph",
+          "attrs": {
+            "id": "b-25"
+          },
+          "content": [
+            {
+              "type": "text",
+              "text": "Quoted"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "type": "callout",
+      "attrs": {
+        "id": "b-26",
+        "icon": "⚠️",
+        "color": "red"
+      },
+      "content": [
+        {
+          "type": "paragraph",
+          "attrs": {
+            "id": "b-27"
+          },
+          "content": [
+            {
+              "type": "text",
+              "text": "Careful"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "type": "codeBlock",
+      "attrs": {
+        "id": "b-28",
+        "language": "ts"
+      },
+      "content": [
+        {
+          "type": "text",
+          "text": "const value = 1"
+        }
+      ]
+    },
+    {
+      "type": "horizontalRule",
+      "attrs": {
+        "id": "b-29"
+      }
+    },
+    {
+      "type": "image",
+      "attrs": {
+        "id": "b-30",
+        "src": "https://example.com/a.png",
+        "alt": "Alt text",
+        "title": null,
+        "width": 640,
+        "height": 480
+      }
+    },
+    {
+      "type": "file",
+      "attrs": {
+        "id": "b-31",
+        "src": "https://example.com/report.pdf",
+        "name": "report.pdf",
+        "size": 2048,
+        "mimeType": "application/pdf"
+      }
+    },
+    {
+      "type": "youtube",
+      "attrs": {
+        "id": "b-32",
+        "src": "https://www.youtube.com/watch?v=dQw4w9WgXcQ",
+        "start": 0,
+        "width": 640,
+        "height": 480
+      }
+    },
+    {
+      "type": "video",
+      "attrs": {
+        "id": "b-34",
+        "src": "https://example.com/clip.mp4",
+        "name": "clip.mp4",
+        "mimeType": "video/mp4"
+      }
+    },
+    {
+      "type": "mediaUpload",
+      "attrs": {
+        "id": "b-35",
+        "kind": "image"
+      }
+    },
+    {
+      "type": "paragraph",
+      "attrs": {
+        "id": "b-date"
+      },
+      "content": [
+        {
+          "type": "text",
+          "text": "Due "
+        },
+        {
+          "type": "date",
+          "attrs": {
+            "date": "2026-12-05",
+            "time": "09:30"
+          }
+        },
+        {
+          "type": "text",
+          "text": " and "
+        },
+        {
+          "type": "date",
+          "attrs": {
+            "date": "2027-01-10",
+            "time": null
+          }
+        }
+      ]
+    },
+    {
+      "type": "paragraph",
+      "attrs": {
+        "id": "b-33"
+      }
+    }
+  ]
+}

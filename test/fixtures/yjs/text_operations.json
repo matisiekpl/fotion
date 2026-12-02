@@ -1,0 +1,1139 @@
+[
+  {
+    "operation": {
+      "op": "insert",
+      "index": 0,
+      "text": "Hello world"
+    },
+    "delta": [
+      {
+        "insert": "Hello world"
+      }
+    ],
+    "length": 11,
+    "string": "Hello world",
+    "events": [
+      {
+        "path": [
+          0,
+          0
+        ],
+        "delta": [
+          {
+            "insert": "Hello world"
+          }
+        ],
+        "keys": []
+      }
+    ]
+  },
+  {
+    "operation": {
+      "op": "format",
+      "index": 0,
+      "length": 5,
+      "attributes": {
+        "bold": true
+      }
+    },
+    "delta": [
+      {
+        "insert": "Hello",
+        "attributes": {
+          "bold": true
+        }
+      },
+      {
+        "insert": " world"
+      }
+    ],
+    "length": 11,
+    "string": "<bold>Hello</bold> world",
+    "events": [
+      {
+        "path": [
+          0,
+          0
+        ],
+        "delta": [
+          {
+            "retain": 5,
+            "attributes": {
+              "bold": true
+            }
+          }
+        ],
+        "keys": []
+      }
+    ]
+  },
+  {
+    "operation": {
+      "op": "insert",
+      "index": 5,
+      "text": ","
+    },
+    "delta": [
+      {
+        "insert": "Hello,",
+        "attributes": {
+          "bold": true
+        }
+      },
+      {
+        "insert": " world"
+      }
+    ],
+    "length": 12,
+    "string": "<bold>Hello,</bold> world",
+    "events": [
+      {
+        "path": [
+          0,
+          0
+        ],
+        "delta": [
+          {
+            "retain": 5
+          },
+          {
+            "insert": ",",
+            "attributes": {
+              "bold": true
+            }
+          }
+        ],
+        "keys": []
+      }
+    ]
+  },
+  {
+    "operation": {
+      "op": "insert",
+      "index": 2,
+      "text": "XX"
+    },
+    "delta": [
+      {
+        "insert": "HeXXllo,",
+        "attributes": {
+          "bold": true
+        }
+      },
+      {
+        "insert": " world"
+      }
+    ],
+    "length": 14,
+    "string": "<bold>HeXXllo,</bold> world",
+    "events": [
+      {
+        "path": [
+          0,
+          0
+        ],
+        "delta": [
+          {
+            "retain": 2
+          },
+          {
+            "insert": "XX",
+            "attributes": {
+              "bold": true
+            }
+          }
+        ],
+        "keys": []
+      }
+    ]
+  },
+  {
+    "operation": {
+      "op": "insert",
+      "index": 0,
+      "text": "Start ",
+      "attributes": {
+        "italic": true
+      }
+    },
+    "delta": [
+      {
+        "insert": "Start ",
+        "attributes": {
+          "italic": true
+        }
+      },
+      {
+        "insert": "HeXXllo,",
+        "attributes": {
+          "bold": true
+        }
+      },
+      {
+        "insert": " world"
+      }
+    ],
+    "length": 20,
+    "string": "<italic>Start </italic><bold>HeXXllo,</bold> world",
+    "events": [
+      {
+        "path": [
+          0,
+          0
+        ],
+        "delta": [
+          {
+            "insert": "Start ",
+            "attributes": {
+              "italic": true
+            }
+          }
+        ],
+        "keys": []
+      }
+    ]
+  },
+  {
+    "operation": {
+      "op": "format",
+      "index": 3,
+      "length": 8,
+      "attributes": {
+        "bold": null,
+        "link": {
+          "href": "https://a.dev",
+          "title": "A"
+        }
+      }
+    },
+    "delta": [
+      {
+        "insert": "Sta",
+        "attributes": {
+          "italic": true
+        }
+      },
+      {
+        "insert": "rt ",
+        "attributes": {
+          "italic": true,
+          "link": {
+            "href": "https://a.dev",
+            "title": "A"
+          }
+        }
+      },
+      {
+        "insert": "HeXXl",
+        "attributes": {
+          "link": {
+            "href": "https://a.dev",
+            "title": "A"
+          }
+        }
+      },
+      {
+        "insert": "lo,",
+        "attributes": {
+          "bold": true
+        }
+      },
+      {
+        "insert": " world"
+      }
+    ],
+    "length": 20,
+    "string": "<italic>Sta</italic><italic><link href=\"https://a.dev\" title=\"A\">rt </link></italic><link href=\"https://a.dev\" title=\"A\">HeXXl</link><bold>lo,</bold> world",
+    "events": [
+      {
+        "path": [
+          0,
+          0
+        ],
+        "delta": [
+          {
+            "retain": 3
+          },
+          {
+            "retain": 3,
+            "attributes": {
+              "link": {
+                "href": "https://a.dev",
+                "title": "A"
+              }
+            }
+          },
+          {
+            "retain": 5,
+            "attributes": {
+              "link": {
+                "href": "https://a.dev",
+                "title": "A"
+              },
+              "bold": null
+            }
+          }
+        ],
+        "keys": []
+      }
+    ]
+  },
+  {
+    "operation": {
+      "op": "delete",
+      "index": 4,
+      "length": 3
+    },
+    "delta": [
+      {
+        "insert": "Sta",
+        "attributes": {
+          "italic": true
+        }
+      },
+      {
+        "insert": "r",
+        "attributes": {
+          "italic": true,
+          "link": {
+            "href": "https://a.dev",
+            "title": "A"
+          }
+        }
+      },
+      {
+        "insert": "eXXl",
+        "attributes": {
+          "link": {
+            "href": "https://a.dev",
+            "title": "A"
+          }
+        }
+      },
+      {
+        "insert": "lo,",
+        "attributes": {
+          "bold": true
+        }
+      },
+      {
+        "insert": " world"
+      }
+    ],
+    "length": 17,
+    "string": "<italic>Sta</italic><italic><link href=\"https://a.dev\" title=\"A\">r</link></italic><link href=\"https://a.dev\" title=\"A\">eXXl</link><bold>lo,</bold> world",
+    "events": [
+      {
+        "path": [
+          0,
+          0
+        ],
+        "delta": [
+          {
+            "retain": 4
+          },
+          {
+            "delete": 3
+          }
+        ],
+        "keys": []
+      }
+    ]
+  },
+  {
+    "operation": {
+      "op": "format",
+      "index": 0,
+      "length": 20,
+      "attributes": {
+        "italic": null
+      }
+    },
+    "delta": [
+      {
+        "insert": "Sta"
+      },
+      {
+        "insert": "reXXl",
+        "attributes": {
+          "link": {
+            "href": "https://a.dev",
+            "title": "A"
+          }
+        }
+      },
+      {
+        "insert": "lo,",
+        "attributes": {
+          "bold": true
+        }
+      },
+      {
+        "insert": " world\n\n\n"
+      }
+    ],
+    "length": 20,
+    "string": "Sta<link href=\"https://a.dev\" title=\"A\">reXXl</link><bold>lo,</bold> world\n\n\n",
+    "events": [
+      {
+        "path": [
+          0,
+          0
+        ],
+        "delta": [
+          {
+            "retain": 17,
+            "attributes": {
+              "italic": null
+            }
+          },
+          {
+            "insert": "\n\n\n"
+          }
+        ],
+        "keys": []
+      }
+    ]
+  },
+  {
+    "operation": {
+      "op": "insertEmbed",
+      "index": 2,
+      "embed": {
+        "mention": "user-1"
+      },
+      "attributes": {
+        "bold": true
+      }
+    },
+    "delta": [
+      {
+        "insert": "St"
+      },
+      {
+        "insert": {
+          "mention": "user-1"
+        },
+        "attributes": {
+          "bold": true
+        }
+      },
+      {
+        "insert": "a"
+      },
+      {
+        "insert": "reXXl",
+        "attributes": {
+          "link": {
+            "href": "https://a.dev",
+            "title": "A"
+          }
+        }
+      },
+      {
+        "insert": "lo,",
+        "attributes": {
+          "bold": true
+        }
+      },
+      {
+        "insert": " world\n\n\n"
+      }
+    ],
+    "length": 21,
+    "string": "St<bold>[object Object]</bold>a<link href=\"https://a.dev\" title=\"A\">reXXl</link><bold>lo,</bold> world\n\n\n",
+    "events": [
+      {
+        "path": [
+          0,
+          0
+        ],
+        "delta": [
+          {
+            "retain": 2
+          },
+          {
+            "insert": {
+              "mention": "user-1"
+            },
+            "attributes": {
+              "bold": true
+            }
+          }
+        ],
+        "keys": []
+      }
+    ]
+  },
+  {
+    "operation": {
+      "op": "insert",
+      "index": 0,
+      "text": "😀😀"
+    },
+    "delta": [
+      {
+        "insert": "😀😀St"
+      },
+      {
+        "insert": {
+          "mention": "user-1"
+        },
+        "attributes": {
+          "bold": true
+        }
+      },
+      {
+        "insert": "a"
+      },
+      {
+        "insert": "reXXl",
+        "attributes": {
+          "link": {
+            "href": "https://a.dev",
+            "title": "A"
+          }
+        }
+      },
+      {
+        "insert": "lo,",
+        "attributes": {
+          "bold": true
+        }
+      },
+      {
+        "insert": " world\n\n\n"
+      }
+    ],
+    "length": 25,
+    "string": "😀😀St<bold>[object Object]</bold>a<link href=\"https://a.dev\" title=\"A\">reXXl</link><bold>lo,</bold> world\n\n\n",
+    "events": [
+      {
+        "path": [
+          0,
+          0
+        ],
+        "delta": [
+          {
+            "insert": "😀😀"
+          }
+        ],
+        "keys": []
+      }
+    ]
+  },
+  {
+    "operation": {
+      "op": "delete",
+      "index": 1,
+      "length": 2
+    },
+    "delta": [
+      {
+        "insert": "��St"
+      },
+      {
+        "insert": {
+          "mention": "user-1"
+        },
+        "attributes": {
+          "bold": true
+        }
+      },
+      {
+        "insert": "a"
+      },
+      {
+        "insert": "reXXl",
+        "attributes": {
+          "link": {
+            "href": "https://a.dev",
+            "title": "A"
+          }
+        }
+      },
+      {
+        "insert": "lo,",
+        "attributes": {
+          "bold": true
+        }
+      },
+      {
+        "insert": " world\n\n\n"
+      }
+    ],
+    "length": 23,
+    "string": "��St<bold>[object Object]</bold>a<link href=\"https://a.dev\" title=\"A\">reXXl</link><bold>lo,</bold> world\n\n\n",
+    "events": [
+      {
+        "path": [
+          0,
+          0
+        ],
+        "delta": [
+          {
+            "retain": 1
+          },
+          {
+            "delete": 2
+          }
+        ],
+        "keys": []
+      }
+    ]
+  },
+  {
+    "operation": {
+      "op": "format",
+      "index": 30,
+      "length": 3,
+      "attributes": {
+        "bold": true
+      }
+    },
+    "delta": [
+      {
+        "insert": "��St"
+      },
+      {
+        "insert": {
+          "mention": "user-1"
+        },
+        "attributes": {
+          "bold": true
+        }
+      },
+      {
+        "insert": "a"
+      },
+      {
+        "insert": "reXXl",
+        "attributes": {
+          "link": {
+            "href": "https://a.dev",
+            "title": "A"
+          }
+        }
+      },
+      {
+        "insert": "lo,",
+        "attributes": {
+          "bold": true
+        }
+      },
+      {
+        "insert": " world\n\n\n"
+      }
+    ],
+    "length": 23,
+    "string": "��St<bold>[object Object]</bold>a<link href=\"https://a.dev\" title=\"A\">reXXl</link><bold>lo,</bold> world\n\n\n",
+    "events": []
+  },
+  {
+    "operation": {
+      "op": "applyDelta",
+      "delta": [
+        {
+          "retain": 3
+        },
+        {
+          "insert": "delta",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "retain": 2,
+          "attributes": {
+            "bold": true
+          }
+        },
+        {
+          "delete": 1
+        }
+      ]
+    },
+    "delta": [
+      {
+        "insert": "��S"
+      },
+      {
+        "insert": "delta",
+        "attributes": {
+          "code": true
+        }
+      },
+      {
+        "insert": "t",
+        "attributes": {
+          "bold": true
+        }
+      },
+      {
+        "insert": {
+          "mention": "user-1"
+        },
+        "attributes": {
+          "bold": true
+        }
+      },
+      {
+        "insert": "reXXl",
+        "attributes": {
+          "link": {
+            "href": "https://a.dev",
+            "title": "A"
+          }
+        }
+      },
+      {
+        "insert": "lo,",
+        "attributes": {
+          "bold": true
+        }
+      },
+      {
+        "insert": " world\n\n\n"
+      }
+    ],
+    "length": 27,
+    "string": "��S<code>delta</code><bold>t</bold><bold>[object Object]</bold><link href=\"https://a.dev\" title=\"A\">reXXl</link><bold>lo,</bold> world\n\n\n",
+    "events": [
+      {
+        "path": [
+          0,
+          0
+        ],
+        "delta": [
+          {
+            "retain": 3
+          },
+          {
+            "insert": "delta",
+            "attributes": {
+              "code": true
+            }
+          },
+          {
+            "retain": 2,
+            "attributes": {
+              "bold": true
+            }
+          },
+          {
+            "delete": 1
+          }
+        ],
+        "keys": []
+      }
+    ]
+  },
+  {
+    "operation": {
+      "op": "format",
+      "index": 0,
+      "length": 4,
+      "attributes": {
+        "link": {
+          "href": "https://a.dev",
+          "title": "A"
+        }
+      }
+    },
+    "delta": [
+      {
+        "insert": "��S",
+        "attributes": {
+          "link": {
+            "href": "https://a.dev",
+            "title": "A"
+          }
+        }
+      },
+      {
+        "insert": "d",
+        "attributes": {
+          "link": {
+            "href": "https://a.dev",
+            "title": "A"
+          },
+          "code": true
+        }
+      },
+      {
+        "insert": "elta",
+        "attributes": {
+          "code": true
+        }
+      },
+      {
+        "insert": "t",
+        "attributes": {
+          "bold": true
+        }
+      },
+      {
+        "insert": {
+          "mention": "user-1"
+        },
+        "attributes": {
+          "bold": true
+        }
+      },
+      {
+        "insert": "reXXl",
+        "attributes": {
+          "link": {
+            "href": "https://a.dev",
+            "title": "A"
+          }
+        }
+      },
+      {
+        "insert": "lo,",
+        "attributes": {
+          "bold": true
+        }
+      },
+      {
+        "insert": " world\n\n\n"
+      }
+    ],
+    "length": 27,
+    "string": "<link href=\"https://a.dev\" title=\"A\">��S</link><code><link href=\"https://a.dev\" title=\"A\">d</link></code><code>elta</code><bold>t</bold><bold>[object Object]</bold><link href=\"https://a.dev\" title=\"A\">reXXl</link><bold>lo,</bold> world\n\n\n",
+    "events": [
+      {
+        "path": [
+          0,
+          0
+        ],
+        "delta": [
+          {
+            "retain": 4,
+            "attributes": {
+              "link": {
+                "href": "https://a.dev",
+                "title": "A"
+              }
+            }
+          }
+        ],
+        "keys": []
+      }
+    ]
+  },
+  {
+    "operation": {
+      "op": "insert",
+      "index": 6,
+      "text": "mid"
+    },
+    "delta": [
+      {
+        "insert": "��S",
+        "attributes": {
+          "link": {
+            "href": "https://a.dev",
+            "title": "A"
+          }
+        }
+      },
+      {
+        "insert": "d",
+        "attributes": {
+          "link": {
+            "href": "https://a.dev",
+            "title": "A"
+          },
+          "code": true
+        }
+      },
+      {
+        "insert": "elmidta",
+        "attributes": {
+          "code": true
+        }
+      },
+      {
+        "insert": "t",
+        "attributes": {
+          "bold": true
+        }
+      },
+      {
+        "insert": {
+          "mention": "user-1"
+        },
+        "attributes": {
+          "bold": true
+        }
+      },
+      {
+        "insert": "reXXl",
+        "attributes": {
+          "link": {
+            "href": "https://a.dev",
+            "title": "A"
+          }
+        }
+      },
+      {
+        "insert": "lo,",
+        "attributes": {
+          "bold": true
+        }
+      },
+      {
+        "insert": " world\n\n\n"
+      }
+    ],
+    "length": 30,
+    "string": "<link href=\"https://a.dev\" title=\"A\">��S</link><code><link href=\"https://a.dev\" title=\"A\">d</link></code><code>elmidta</code><bold>t</bold><bold>[object Object]</bold><link href=\"https://a.dev\" title=\"A\">reXXl</link><bold>lo,</bold> world\n\n\n",
+    "events": [
+      {
+        "path": [
+          0,
+          0
+        ],
+        "delta": [
+          {
+            "retain": 6
+          },
+          {
+            "insert": "mid",
+            "attributes": {
+              "code": true
+            }
+          }
+        ],
+        "keys": []
+      }
+    ]
+  },
+  {
+    "operation": {
+      "op": "setAttribute",
+      "key": "lang",
+      "value": "pl"
+    },
+    "delta": [
+      {
+        "insert": "��S",
+        "attributes": {
+          "link": {
+            "href": "https://a.dev",
+            "title": "A"
+          }
+        }
+      },
+      {
+        "insert": "d",
+        "attributes": {
+          "link": {
+            "href": "https://a.dev",
+            "title": "A"
+          },
+          "code": true
+        }
+      },
+      {
+        "insert": "elmidta",
+        "attributes": {
+          "code": true
+        }
+      },
+      {
+        "insert": "t",
+        "attributes": {
+          "bold": true
+        }
+      },
+      {
+        "insert": {
+          "mention": "user-1"
+        },
+        "attributes": {
+          "bold": true
+        }
+      },
+      {
+        "insert": "reXXl",
+        "attributes": {
+          "link": {
+            "href": "https://a.dev",
+            "title": "A"
+          }
+        }
+      },
+      {
+        "insert": "lo,",
+        "attributes": {
+          "bold": true
+        }
+      },
+      {
+        "insert": " world\n\n\n"
+      }
+    ],
+    "length": 30,
+    "string": "<link href=\"https://a.dev\" title=\"A\">��S</link><code><link href=\"https://a.dev\" title=\"A\">d</link></code><code>elmidta</code><bold>t</bold><bold>[object Object]</bold><link href=\"https://a.dev\" title=\"A\">reXXl</link><bold>lo,</bold> world\n\n\n",
+    "events": [
+      {
+        "path": [
+          0,
+          0
+        ],
+        "delta": [],
+        "keys": [
+          {
+            "key": "lang",
+            "action": "add",
+            "oldValue": null
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "operation": {
+      "op": "delete",
+      "index": 0,
+      "length": 6
+    },
+    "delta": [
+      {
+        "insert": "midta",
+        "attributes": {
+          "code": true
+        }
+      },
+      {
+        "insert": "t",
+        "attributes": {
+          "bold": true
+        }
+      },
+      {
+        "insert": {
+          "mention": "user-1"
+        },
+        "attributes": {
+          "bold": true
+        }
+      },
+      {
+        "insert": "reXXl",
+        "attributes": {
+          "link": {
+            "href": "https://a.dev",
+            "title": "A"
+          }
+        }
+      },
+      {
+        "insert": "lo,",
+        "attributes": {
+          "bold": true
+        }
+      },
+      {
+        "insert": " world\n\n\n"
+      }
+    ],
+    "length": 24,
+    "string": "<code>midta</code><bold>t</bold><bold>[object Object]</bold><link href=\"https://a.dev\" title=\"A\">reXXl</link><bold>lo,</bold> world\n\n\n",
+    "events": [
+      {
+        "path": [
+          0,
+          0
+        ],
+        "delta": [
+          {
+            "delete": 6
+          },
+          {
+            "retain": 7,
+            "attributes": {
+              "link": null
+            }
+          },
+          {
+            "retain": 5,
+            "attributes": {
+              "link": {
+                "href": "https://a.dev",
+                "title": "A"
+              }
+            }
+          }
+        ],
+        "keys": []
+      }
+    ]
+  },
+  {
+    "operation": {
+      "op": "removeAttribute",
+      "key": "lang"
+    },
+    "delta": [
+      {
+        "insert": "midta",
+        "attributes": {
+          "code": true
+        }
+      },
+      {
+        "insert": "t",
+        "attributes": {
+          "bold": true
+        }
+      },
+      {
+        "insert": {
+          "mention": "user-1"
+        },
+        "attributes": {
+          "bold": true
+        }
+      },
+      {
+        "insert": "reXXl",
+        "attributes": {
+          "link": {
+            "href": "https://a.dev",
+            "title": "A"
+          }
+        }
+      },
+      {
+        "insert": "lo,",
+        "attributes": {
+          "bold": true
+        }
+      },
+      {
+        "insert": " world\n\n\n"
+      }
+    ],
+    "length": 24,
+    "string": "<code>midta</code><bold>t</bold><bold>[object Object]</bold><link href=\"https://a.dev\" title=\"A\">reXXl</link><bold>lo,</bold> world\n\n\n",
+    "events": [
+      {
+        "path": [
+          0,
+          0
+        ],
+        "delta": [],
+        "keys": [
+          {
+            "key": "lang",
+            "action": "delete",
+            "oldValue": "pl"
+          }
+        ]
+      }
+    ]
+  }
+]
