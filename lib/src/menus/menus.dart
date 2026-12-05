@@ -310,7 +310,7 @@ class FotionMenusState extends State<FotionMenus> {
           anchor: () => union(view.coordsAtPos(current.range.from), view.coordsAtPos(current.range.to)),
           placement: FloatingPlacement.bottomStart,
           offset: 6,
-          builder: (context) => MentionMenuView(menu: menu, controller: controller),
+          builder: (context) => MentionMenuView(menu: menu, controller: controller, options: extension.options['mention'] as MentionOptions?),
         ),
       );
     }

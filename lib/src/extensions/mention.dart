@@ -1,5 +1,7 @@
 import 'dart:async';
 
+import 'package:flutter/widgets.dart';
+
 import '../core/cancellation.dart';
 import '../core/editor.dart';
 import '../core/extension.dart';
@@ -50,6 +52,9 @@ class MentionOptions {
   final void Function(EditorCore editor, SuggestionRange range, MentionItem item)? insert;
   final void Function(MentionItem item)? onSelect;
   final String placeholder;
+  final Widget Function(BuildContext context, MentionItem item, bool selected)? itemBuilder;
+  final String? loadingText;
+  final String Function(String query)? emptyText;
 
   const MentionOptions({
     required this.name,
@@ -62,6 +67,9 @@ class MentionOptions {
     this.insert,
     this.onSelect,
     this.placeholder = '',
+    this.itemBuilder,
+    this.loadingText,
+    this.emptyText,
   });
 }
 
@@ -122,7 +130,7 @@ class Mentions {
     final key = PluginKey<SuggestionState>(name);
     return FotionExtension(
       name: name,
-      options: {'char': options.char},
+      options: {'char': options.char, 'mention': options},
       storage: (editor) => SuggestionController<MentionItem>(
         editor: editor,
         key: key,

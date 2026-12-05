@@ -29,6 +29,8 @@ class SuggestionMenu<T> extends StatefulWidget {
   final Widget? footer;
   final double width;
   final double maximumHeight;
+  final String? loadingText;
+  final String? emptyText;
 
   const SuggestionMenu({
     super.key,
@@ -41,6 +43,8 @@ class SuggestionMenu<T> extends StatefulWidget {
     this.footer,
     this.width = 320,
     this.maximumHeight = 460,
+    this.loadingText,
+    this.emptyText,
   });
 
   @override
@@ -130,7 +134,7 @@ class SuggestionMenuState<T> extends State<SuggestionMenu<T>> {
       }
     }
     final empty = index == 0;
-    final body = empty ? MenuEmpty(widget.loading ? '…' : labels[LabelKey.slashEmpty], key: FotionKeys.menuEmpty) : null;
+    final body = empty ? MenuEmpty(widget.loading ? widget.loadingText ?? '…' : widget.emptyText ?? labels[LabelKey.slashEmpty], key: FotionKeys.menuEmpty) : null;
     return MenuSurface(
       width: widget.width,
       padding: EdgeInsets.zero,
@@ -219,8 +223,9 @@ class SlashMenuView extends StatelessWidget {
 class MentionMenuView extends StatefulWidget {
   final MenuContext menu;
   final SuggestionController<MentionItem> controller;
+  final MentionOptions? options;
 
-  const MentionMenuView({super.key, required this.menu, required this.controller});
+  const MentionMenuView({super.key, required this.menu, required this.controller, this.options});
 
   @override
   MentionMenuViewState createState() => MentionMenuViewState();
@@ -282,6 +287,7 @@ class MentionMenuViewState extends State<MentionMenuView> {
   @override
   Widget build(BuildContext context) {
     final theme = FotionTheme.of(context);
+    final options = widget.options;
     return SuggestionMenu<MentionItem>(
       key: FotionKeys.mentionList,
       menu: widget.menu,
@@ -290,7 +296,9 @@ class MentionMenuViewState extends State<MentionMenuView> {
       width: 300,
       maximumHeight: 420,
       onSelect: widget.controller.select,
-      itemBuilder: (item, selected, onTap, onHover) => MenuItem(
+      loadingText: options?.loadingText,
+      emptyText: options?.emptyText?.call(widget.controller.query),
+      itemBuilder: (item, selected, onTap, onHover) => options?.itemBuilder == null ? MenuItem(
         key: FotionKeys.mentionItem(item.id),
         title: item.label,
         tooltip: item.description,
@@ -302,6 +310,10 @@ class MentionMenuViewState extends State<MentionMenuView> {
         selected: selected,
         onTap: onTap,
         onHover: onHover,
+      ) : MouseRegion(
+        key: FotionKeys.mentionItem(item.id),
+        onEnter: (event) => onHover(),
+        child: PointerTap(onTap: onTap, child: options!.itemBuilder!(context, item, selected)),
       ),
     );
   }
