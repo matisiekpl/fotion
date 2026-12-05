@@ -484,6 +484,7 @@ class EditorViewState extends State<EditorView> with TickerProviderStateMixin im
     final inset = MediaQuery.maybeViewInsetsOf(context)?.bottom ?? 0;
     if (inset != lastInset) {
       lastInset = inset;
+      SchedulerBinding.instance.scheduleFrame();
       if (focusNode.hasPrimaryFocus) SchedulerBinding.instance.addPostFrameCallback((duration) => scrollToSelection());
     }
   }
