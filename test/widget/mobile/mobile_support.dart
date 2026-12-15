@@ -23,8 +23,15 @@ void mobileTest(String description, Future<void> Function(WidgetTester tester) b
   );
 }
 
-Future<DemoHarness> pumpPhone(WidgetTester tester, {EdgeInsets viewInsets = EdgeInsets.zero, EdgeInsets padding = EdgeInsets.zero, List<String> lockedNodes = const []}) {
-  return pumpDemo(tester, surface: phone, viewInsets: viewInsets, padding: padding, lockedNodes: lockedNodes);
+Future<DemoHarness> pumpPhone(
+  WidgetTester tester, {
+  EdgeInsets viewInsets = EdgeInsets.zero,
+  EdgeInsets padding = EdgeInsets.zero,
+  List<String> lockedNodes = const [],
+  bool insetsRemoved = false,
+  ScrollViewKeyboardDismissBehavior keyboardDismissBehavior = ScrollViewKeyboardDismissBehavior.manual,
+}) {
+  return pumpDemo(tester, surface: phone, viewInsets: viewInsets, padding: padding, lockedNodes: lockedNodes, insetsRemoved: insetsRemoved, keyboardDismissBehavior: keyboardDismissBehavior);
 }
 
 extension TouchHarness on EditorHarness {

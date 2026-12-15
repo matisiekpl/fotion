@@ -346,7 +346,7 @@ class KeyboardToolbarState extends State<KeyboardToolbar> {
   @override
   Widget build(BuildContext context) {
     final theme = FotionTheme.of(context);
-    final inset = MediaQuery.viewInsetsOf(context).bottom;
+    final inset = view.keyboardInset.value;
     if (inset > 120 && !view.keyboardSuppressed.value) keyboardHeight = inset;
     final bottomPadding = MediaQuery.paddingOf(context).bottom;
     final closing = panelArea;

@@ -56,6 +56,24 @@ void main() {
       expect(demo.editor.state.selection.eq(before), isTrue);
     });
 
+    mobileTest('opening the date picker closes the toolbar link panel', (tester) async {
+      final demo = await pumpPhone(tester);
+      await demo.touchText('Can we move', offset: 34);
+      await demo.pressKey(LogicalKeyboardKey.enter);
+      await demo.typeText('@today');
+      await demo.settle(const Duration(milliseconds: 150));
+      await demo.pressKey(LogicalKeyboardKey.enter);
+      await demo.settle();
+      await demo.touchKey(FotionKeys.toolbarButton('format'));
+      await demo.touchKey(FotionKeys.toolbarButton('link'));
+      expect(find.byKey(FotionKeys.linkPopover), findsOneWidget);
+      await demo.touchKey(FotionKeys.dateChip(demo.controller.nodes.findNodes('date').single.position));
+      await demo.settle();
+      expect(find.byKey(FotionKeys.datePicker), findsOneWidget);
+      expect(find.byKey(FotionKeys.linkPopover), findsNothing);
+      expect(demo.toolbarVisible, isFalse);
+    });
+
     mobileTest('the emoji picker opens as a bottom sheet', (tester) async {
       final demo = await pumpPhone(tester);
       final id = demo.controller.nodes.findNodes('callout').single.node.attrs['id'] as String;

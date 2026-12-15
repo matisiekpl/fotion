@@ -491,9 +491,9 @@ class DemoHarness extends EditorHarness {
   Rect rectOf(Finder finder) => tester.getRect(finder);
 }
 
-Future<DemoHarness> pumpDemo(WidgetTester tester, {Size surface = const Size(1280, 2400), FotionLocale locale = FotionLocale.en, bool editable = true, EdgeInsets viewInsets = EdgeInsets.zero, EdgeInsets padding = EdgeInsets.zero, List<String> lockedNodes = const []}) async {
+Future<DemoHarness> pumpDemo(WidgetTester tester, {Size surface = const Size(1280, 2400), FotionLocale locale = FotionLocale.en, bool editable = true, EdgeInsets viewInsets = EdgeInsets.zero, EdgeInsets padding = EdgeInsets.zero, List<String> lockedNodes = const [], bool insetsRemoved = false, ScrollViewKeyboardDismissBehavior keyboardDismissBehavior = ScrollViewKeyboardDismissBehavior.manual}) async {
   final demo = DemoState();
-  final harness = await pumpEditor(tester, widget: DemoHarness.build(demo, locale: locale, editable: editable, lockedNodes: lockedNodes), surface: surface, viewInsets: viewInsets, padding: padding);
+  final harness = await pumpEditor(tester, widget: DemoHarness.build(demo, locale: locale, editable: editable, lockedNodes: lockedNodes), surface: surface, viewInsets: viewInsets, padding: padding, insetsRemoved: insetsRemoved, keyboardDismissBehavior: keyboardDismissBehavior);
   await tester.pump();
   return DemoHarness(tester, harness.widget, demo);
 }

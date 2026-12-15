@@ -25,7 +25,11 @@ class FloatingLayout extends SingleChildRenderObjectWidget {
   @override
   RenderFloating createRenderObject(BuildContext context) => RenderFloating(anchor, placement, offset, sheet, bottomInset(context), topInset(context));
 
-  double bottomInset(BuildContext context) => (MediaQuery.maybeViewInsetsOf(context)?.bottom ?? 0) + (sheet ? 0 : FloatingInsets.bottomOf(context));
+  double bottomInset(BuildContext context) {
+    final insets = FloatingInsets.maybeOf(context);
+    final keyboard = math.max(MediaQuery.maybeViewInsetsOf(context)?.bottom ?? 0, insets?.keyboard ?? 0);
+    return keyboard + (sheet ? 0 : insets?.bottom ?? 0);
+  }
 
   double topInset(BuildContext context) => MediaQuery.maybePaddingOf(context)?.top ?? 0;
 
@@ -115,13 +119,14 @@ class RenderFloating extends RenderShiftedBox {
 
 class FloatingInsets extends InheritedWidget {
   final double bottom;
+  final double keyboard;
 
-  const FloatingInsets({super.key, required this.bottom, required super.child});
+  const FloatingInsets({super.key, required this.bottom, this.keyboard = 0, required super.child});
 
-  static double bottomOf(BuildContext context) => context.dependOnInheritedWidgetOfExactType<FloatingInsets>()?.bottom ?? 0;
+  static FloatingInsets? maybeOf(BuildContext context) => context.dependOnInheritedWidgetOfExactType<FloatingInsets>();
 
   @override
-  bool updateShouldNotify(FloatingInsets oldWidget) => oldWidget.bottom != bottom;
+  bool updateShouldNotify(FloatingInsets oldWidget) => oldWidget.bottom != bottom || oldWidget.keyboard != keyboard;
 }
 
 class FloatingPortal extends StatefulWidget {
@@ -273,7 +278,11 @@ class FloatingPortalState extends State<FloatingPortal> {
     if (Overlay.maybeOf(context) == null) return const SizedBox.shrink();
     MediaQuery.maybeViewInsetsOf(context);
     schedule();
-    return OverlayPortal(controller: controller, overlayChildBuilder: layer, child: const SizedBox.shrink());
+    return OverlayPortal(
+      controller: controller,
+      overlayChildBuilder: (context) => NotificationListener<ScrollNotification>(onNotification: (notification) => true, child: layer(context)),
+      child: const SizedBox.shrink(),
+    );
   }
 }
 

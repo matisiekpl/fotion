@@ -133,7 +133,7 @@ class EditorView extends StatefulWidget {
   EditorViewState createState() => EditorViewState();
 }
 
-class EditorViewState extends State<EditorView> with TickerProviderStateMixin implements pm.EditorViewInterface {
+class EditorViewState extends State<EditorView> with TickerProviderStateMixin, WidgetsBindingObserver implements pm.EditorViewInterface {
   final ViewRegistry registry = ViewRegistry();
   final GlobalKey stackKey = GlobalKey();
   final ValueNotifier<bool> caretVisible = ValueNotifier(true);
@@ -154,7 +154,6 @@ class EditorViewState extends State<EditorView> with TickerProviderStateMixin im
   bool overlayScheduled = false;
   int lastScroll = 0;
   double? goalColumn;
-  double lastInset = 0;
   bool keepGoal = false;
   bool touchSelection = false;
   BlockDragSession? blockDrag;
@@ -190,7 +189,9 @@ class EditorViewState extends State<EditorView> with TickerProviderStateMixin im
   void initState() {
     super.initState();
     focusNode.addListener(focusChanged);
-    accessoryExtent.addListener(accessoryChanged);
+    accessoryExtent.addListener(insetsChanged);
+    keyboardInset.addListener(insetsChanged);
+    WidgetsBinding.instance.addObserver(this);
     attach(editor);
     if (focusNode.hasPrimaryFocus) SchedulerBinding.instance.addPostFrameCallback((duration) => mounted ? focusChanged() : null);
     if (widget.autofocus) SchedulerBinding.instance.addPostFrameCallback((duration) => mounted ? focusNode.requestFocus() : null);
@@ -228,13 +229,14 @@ class EditorViewState extends State<EditorView> with TickerProviderStateMixin im
     }
     if (!widget.editor.editable) {
       input.close();
-    } else if (focusNode.hasPrimaryFocus) {
+    } else if (focusNode.hasPrimaryFocus && (!input.attached || oldWidget.softKeyboard != widget.softKeyboard)) {
       input.open();
     }
   }
 
   @override
   void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
     detach(editor);
     blinkTimer?.cancel();
     input.close();
@@ -244,6 +246,12 @@ class EditorViewState extends State<EditorView> with TickerProviderStateMixin im
     caretVisible.dispose();
     keyboardSuppressed.dispose();
     accessoryExtent.dispose();
+    keyboardInset.dispose();
+    pendingTimer?.cancel();
+    keyboardTicker.dispose();
+    keyboardPending.dispose();
+    scrollActivity?.removeListener(scrollingChanged);
+    scrolling.dispose();
     overlay.dispose();
     hover.dispose();
     super.dispose();
@@ -253,9 +261,16 @@ class EditorViewState extends State<EditorView> with TickerProviderStateMixin im
     if (focusNode.hasPrimaryFocus) {
       editor.focus();
       if (editor.editable) input.open();
+      if (touchPlatform && editor.editable && widget.softKeyboard && keyboardInset.value == 0 && !keyboardSuppressed.value) {
+        keyboardPending.value = true;
+        pendingTimer?.cancel();
+        pendingTimer = Timer(keyboardWait, () => keyboardPending.value = false);
+      }
       startBlink();
     } else {
       blinkTimer?.cancel();
+      pendingTimer?.cancel();
+      keyboardPending.value = false;
       keyboardSuppressed.value = false;
       input.close();
       editor.blur();
@@ -269,17 +284,60 @@ class EditorViewState extends State<EditorView> with TickerProviderStateMixin im
 
   final ValueNotifier<bool> keyboardSuppressed = ValueNotifier(false);
   final ValueNotifier<double> accessoryExtent = ValueNotifier(toolbarHeight);
+  final ValueNotifier<double> keyboardInset = ValueNotifier(0);
+  final ValueNotifier<bool> keyboardPending = ValueNotifier(false);
+  late final Ticker keyboardTicker = createTicker((elapsed) {
+    if (++keyboardStillFrames > 12) keyboardTicker.stop();
+  });
+  int keyboardStillFrames = 0;
+  Timer? pendingTimer;
+  static const Duration keyboardWait = Duration(milliseconds: 300);
+  final ValueNotifier<bool> scrolling = ValueNotifier(false);
+  ValueListenable<bool>? scrollActivity;
 
-  void accessoryChanged() {
+  void scrollingChanged() {
+    if (SchedulerBinding.instance.schedulerPhase != SchedulerPhase.persistentCallbacks) {
+      scrolling.value = scrollActivity?.value ?? false;
+      return;
+    }
+    SchedulerBinding.instance.addPostFrameCallback((duration) {
+      if (mounted) scrolling.value = scrollActivity?.value ?? false;
+    });
+  }
+
+  void measureKeyboard() {
     if (!mounted) return;
-    if (SchedulerBinding.instance.schedulerPhase != SchedulerPhase.idle) {
+    final flutterView = View.of(context);
+    final inset = math.max(MediaQuery.maybeViewInsetsOf(context)?.bottom ?? 0, flutterView.viewInsets.bottom / flutterView.devicePixelRatio);
+    if (touchPlatform && inset == 0 && keyboardInset.value > 0 && focusNode.hasPrimaryFocus && !keyboardSuppressed.value) focusNode.unfocus();
+    if (inset > 0) keyboardPending.value = false;
+    if (touchPlatform && inset != keyboardInset.value) {
+      keyboardStillFrames = 0;
+      if (!keyboardTicker.isActive) keyboardTicker.start();
+    }
+    keyboardInset.value = inset;
+  }
+
+  @override
+  void didChangeMetrics() => measureKeyboard();
+
+  void insetsChanged() {
+    if (!mounted) return;
+    final idle = SchedulerBinding.instance.schedulerPhase == SchedulerPhase.idle;
+    final padded = widget.padding == null && editor.editable;
+    if (padded && idle) {
+      setState(() {});
+    } else if (padded) {
       SchedulerBinding.instance.addPostFrameCallback((duration) {
         if (mounted) setState(() {});
       });
-    } else {
-      setState(() {});
     }
-    if (focusNode.hasPrimaryFocus) SchedulerBinding.instance.addPostFrameCallback((duration) => scrollToSelection());
+    if (!focusNode.hasPrimaryFocus) return;
+    if (idle && !padded) {
+      scrollToSelection();
+    } else {
+      SchedulerBinding.instance.addPostFrameCallback((duration) => scrollToSelection());
+    }
   }
 
   void hideKeyboard() {
@@ -473,7 +531,7 @@ class EditorViewState extends State<EditorView> with TickerProviderStateMixin im
   static const double toolbarHeight = 66;
 
   double get obscuredBottom {
-    final inset = MediaQuery.maybeViewInsetsOf(context)?.bottom ?? 0;
+    final inset = keyboardInset.value;
     if (!(widget.keyboardAccessory && touchPlatform && editor.editable && focusNode.hasPrimaryFocus)) return inset;
     return math.max(inset + toolbarHeight, accessoryExtent.value);
   }
@@ -481,11 +539,11 @@ class EditorViewState extends State<EditorView> with TickerProviderStateMixin im
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
-    final inset = MediaQuery.maybeViewInsetsOf(context)?.bottom ?? 0;
-    if (inset != lastInset) {
-      lastInset = inset;
-      SchedulerBinding.instance.scheduleFrame();
-      if (focusNode.hasPrimaryFocus) SchedulerBinding.instance.addPostFrameCallback((duration) => scrollToSelection());
+    SchedulerBinding.instance.addPostFrameCallback((duration) => measureKeyboard());
+    final activity = Scrollable.maybeOf(context)?.position.isScrollingNotifier;
+    if (activity != scrollActivity) {
+      scrollActivity?.removeListener(scrollingChanged);
+      scrollActivity = activity?..addListener(scrollingChanged);
     }
   }
 
@@ -506,10 +564,11 @@ class EditorViewState extends State<EditorView> with TickerProviderStateMixin im
     final selection = editor.state.selection;
     final block = registry.textBlockAt(selection.head);
     if (block != null && block.hasSize && selection is! pm.NodeSelection) {
-      final caret = block.caretRect(selection.head - block.contentStart).inflate(4);
-      block.showOnScreen(rect: caret, duration: Duration.zero);
+      final caret = block.caretRect(selection.head - block.contentStart);
+      final reveal = Rect.fromLTRB(caret.left, caret.top, caret.right, math.min(block.size.height, caret.bottom + caret.height * 2)).inflate(4);
+      block.showOnScreen(rect: reveal, duration: Duration.zero);
       final screen = MediaQuery.maybeSizeOf(context)?.height;
-      if (screen != null) revealAbove(screen - obscuredBottom, () => block.localToGlobal(caret.bottomLeft).dy);
+      if (screen != null) revealAbove(screen - obscuredBottom, () => block.localToGlobal(reveal.bottomLeft).dy);
       return;
     }
     final frame = registry.frameAt(selection.from);

@@ -244,6 +244,8 @@ Future<EditorHarness> pumpEditor(
   Size surface = const Size(1000, 3000),
   EdgeInsets viewInsets = EdgeInsets.zero,
   EdgeInsets padding = EdgeInsets.zero,
+  bool insetsRemoved = false,
+  ScrollViewKeyboardDismissBehavior keyboardDismissBehavior = ScrollViewKeyboardDismissBehavior.manual,
 }) async {
   EditorView.caretBlinking = false;
   tester.view.physicalSize = surface;
@@ -259,8 +261,13 @@ Future<EditorHarness> pumpEditor(
         child: Overlay(
           initialEntries: [
             OverlayEntry(
-              builder: (context) => SingleChildScrollView(
-                child: ValueListenableBuilder<FotionEditor>(valueListenable: notifier, builder: (context, editor, child) => editor),
+              builder: (context) => MediaQuery.removeViewInsets(
+                context: context,
+                removeBottom: insetsRemoved,
+                child: SingleChildScrollView(
+                  keyboardDismissBehavior: keyboardDismissBehavior,
+                  child: ValueListenableBuilder<FotionEditor>(valueListenable: notifier, builder: (context, editor, child) => editor),
+                ),
               ),
             ),
           ],

@@ -1,8 +1,11 @@
+import 'package:flutter/gestures.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:fotion/fotion.dart';
 import 'package:fotion/src/extensions/block_selection.dart';
+import 'package:fotion/src/menus/mobile.dart';
+import 'package:fotion/src/menus/suggestions.dart';
 import 'package:fotion/src/state/state.dart' as pm;
 
 import '../support_demo.dart';
@@ -32,6 +35,18 @@ void main() {
       await demo.settle();
       await demo.touch(tester.getCenter(find.byType(DemoPersonChip).first));
       expect(demo.inside(find.byKey(const ValueKey('person-popover'))), isTrue);
+    });
+
+    mobileTest('keeps the mention menu above the keyboard when the host removes the keyboard inset', (tester) async {
+      tester.view.viewInsets = const FakeViewPadding(bottom: 300);
+      final demo = await pumpPhone(tester, insetsRemoved: true);
+      await demo.touchText('Can we move', offset: 34);
+      await demo.pressKey(LogicalKeyboardKey.enter);
+      await demo.typeText('@ada');
+      await demo.settle(const Duration(milliseconds: 150));
+      final menu = tester.getRect(find.byType(MentionMenuView));
+      expect(menu.bottom, lessThanOrEqualTo(phone.height - 300 - KeyboardToolbar.reservedHeight));
+      expect(menu.top, greaterThanOrEqualTo(0));
     });
   });
 
@@ -193,6 +208,122 @@ void main() {
       final caret = demo.view.coordsAtPos(demo.editor.state.selection.head)!;
       expect(caret.bottom, lessThanOrEqualTo(toolbar.top));
     });
+
+    mobileTest('sits above the keyboard when the host removes the keyboard inset', (tester) async {
+      tester.view.viewInsets = const FakeViewPadding(bottom: 300);
+      final demo = await pumpPhone(tester, insetsRemoved: true);
+      await demo.touchText('Owner', offset: 2);
+      final toolbar = tester.getRect(find.byKey(FotionKeys.mobileToolbar));
+      expect(toolbar.bottom, closeTo(phone.height - 300 - 8, 1));
+      demo.controller.focus(demo.editor.state.doc.content.size - 1);
+      await demo.settle();
+      final caret = demo.view.coordsAtPos(demo.editor.state.selection.head)!;
+      expect(caret.bottom, lessThanOrEqualTo(toolbar.top));
+    });
+
+    mobileTest('an animating keyboard neither rebuilds the document nor lags the caret reveal', (tester) async {
+      var builds = 0;
+      final counter = FotionBlock(
+        name: 'counter',
+        widgetBuilder: (context, block) {
+          builds++;
+          return const SizedBox(height: 10);
+        },
+      );
+      final harness = await pumpEditor(
+        tester,
+        widget: FotionEditor(
+          value: {
+            'type': 'doc',
+            'content': [
+              {'type': 'counter'},
+              ...FotionTester.paragraphs([for (var index = 0; index < 40; index++) 'line $index'])['content']! as List,
+            ],
+          },
+          blocks: [counter],
+          padding: EdgeInsets.zero,
+          services: FotionTester.services,
+        ),
+        surface: phone,
+        insetsRemoved: true,
+      );
+      await harness.touchText('line 22', offset: 2);
+      await tester.pumpAndSettle();
+      final before = builds;
+      for (var step = 1; step <= 10; step++) {
+        tester.view.viewInsets = FakeViewPadding(bottom: 30.0 * step);
+        await tester.pump();
+        final caret = harness.view.coordsAtPos(harness.editor.state.selection.head)!;
+        expect(caret.bottom, lessThanOrEqualTo(phone.height - harness.view.obscuredBottom + 4), reason: 'step $step');
+      }
+      expect(builds, before);
+    });
+
+    mobileTest('the toolbar waits for the keyboard to start opening before it shows', (tester) async {
+      final demo = await pumpPhone(tester, insetsRemoved: true);
+      await demo.click(demo.offsetOf('Owner', offset: 2), kind: PointerDeviceKind.touch);
+      await tester.pump(const Duration(milliseconds: 16));
+      expect(demo.view.focusNode.hasPrimaryFocus, isTrue);
+      expect(find.byKey(FotionKeys.mobileToolbar), findsNothing);
+      tester.view.viewInsets = const FakeViewPadding(bottom: 40);
+      await tester.pump();
+      await tester.pump();
+      expect(tester.getRect(find.byKey(FotionKeys.mobileToolbar)).bottom, closeTo(phone.height - 40 - KeyboardToolbar.margin, 1));
+    });
+
+    mobileTest('schedules a frame on every vsync while the keyboard height changes', (tester) async {
+      final demo = await pumpPhone(tester, insetsRemoved: true);
+      await demo.touchText('Owner', offset: 2);
+      await demo.settle();
+      for (var step = 1; step <= 5; step++) {
+        tester.view.viewInsets = FakeViewPadding(bottom: 60.0 * step);
+        await tester.pump(const Duration(microseconds: 8333));
+      }
+      await tester.pump(const Duration(microseconds: 8333));
+      expect(tester.binding.hasScheduledFrame, isTrue);
+      for (var frame = 0; frame < 20; frame++) {
+        await tester.pump(const Duration(microseconds: 8333));
+      }
+      expect(tester.binding.hasScheduledFrame, isFalse);
+    });
+
+    mobileTest('the toolbar shows without a soft keyboard after a short wait', (tester) async {
+      final demo = await pumpPhone(tester, insetsRemoved: true);
+      await demo.click(demo.offsetOf('Owner', offset: 2), kind: PointerDeviceKind.touch);
+      await tester.pump(const Duration(milliseconds: 16));
+      expect(find.byKey(FotionKeys.mobileToolbar), findsNothing);
+      await tester.pump(const Duration(milliseconds: 300));
+      await tester.pump();
+      expect(find.byKey(FotionKeys.mobileToolbar), findsOneWidget);
+    });
+
+    mobileTest('a keyboard closed by the system blurs the editor and hides the toolbar', (tester) async {
+      final demo = await pumpPhone(tester, insetsRemoved: true);
+      await demo.touchText('Owner', offset: 2);
+      tester.view.viewInsets = const FakeViewPadding(bottom: 300);
+      await tester.pump();
+      expect(demo.toolbarVisible, isTrue);
+      tester.view.viewInsets = FakeViewPadding.zero;
+      await demo.settle();
+      expect(demo.view.focusNode.hasPrimaryFocus, isFalse);
+      expect(demo.toolbarVisible, isFalse);
+    });
+
+    mobileTest('follows the keyboard opening after focus and returns after refocus', (tester) async {
+      final demo = await pumpPhone(tester, insetsRemoved: true);
+      await demo.touchText('Owner', offset: 2);
+      tester.view.viewInsets = const FakeViewPadding(bottom: 300);
+      await tester.pump();
+      expect(tester.getRect(find.byKey(FotionKeys.mobileToolbar)).bottom, closeTo(phone.height - 300 - 8, 1));
+      demo.view.focusNode.unfocus();
+      tester.view.viewInsets = FakeViewPadding.zero;
+      await demo.settle();
+      expect(demo.toolbarVisible, isFalse);
+      await demo.touchText('Owner', offset: 2);
+      tester.view.viewInsets = const FakeViewPadding(bottom: 300);
+      await tester.pump();
+      expect(tester.getRect(find.byKey(FotionKeys.mobileToolbar)).bottom, closeTo(phone.height - 300 - 8, 1));
+    });
   });
 
   group('toolbar modes', () {
@@ -216,6 +347,54 @@ void main() {
       expect(find.byKey(FotionKeys.toolbarButton('hideKeyboard')), findsOneWidget);
       expect(tester.testTextInput.isVisible, isTrue);
       expect(demo.view.keyboardSuppressed.value, isFalse);
+    });
+
+    mobileTest('the insert panel opens in place of the hiding keyboard without moving the toolbar', (tester) async {
+      final demo = await pumpPhone(tester, insetsRemoved: true);
+      tester.view.viewInsets = const FakeViewPadding(bottom: 300);
+      await demo.touchText('Owner', offset: 2);
+      await tester.pumpAndSettle();
+      final top = tester.getRect(find.byKey(FotionKeys.mobileToolbar)).top;
+      await demo.touchKey(FotionKeys.toolbarButton('slash'));
+      for (var step = 9; step >= 0; step--) {
+        tester.view.viewInsets = FakeViewPadding(bottom: 30.0 * step);
+        await tester.pump();
+        expect(tester.getRect(find.byKey(FotionKeys.mobileToolbar)).top, closeTo(top, 1), reason: 'inset ${30 * step}');
+      }
+    });
+
+    mobileTest('closing the insert panel brings the keyboard back with the system insets', (tester) async {
+      final demo = await pumpPhone(tester, insetsRemoved: true);
+      tester.view.viewInsets = const FakeViewPadding(bottom: 300);
+      await demo.touchText('Owner', offset: 2);
+      await tester.pumpAndSettle();
+      await demo.touchKey(FotionKeys.toolbarButton('slash'));
+      for (var step = 9; step >= 0; step--) {
+        tester.view.viewInsets = FakeViewPadding(bottom: 30.0 * step);
+        await tester.pump();
+      }
+      await demo.touchKey(FotionKeys.toolbarButton('closePanel'));
+      for (var step = 1; step <= 10; step++) {
+        tester.view.viewInsets = FakeViewPadding(bottom: 30.0 * step);
+        await tester.pump();
+        expect(demo.view.focusNode.hasPrimaryFocus, isTrue, reason: 'inset ${30 * step}');
+      }
+      expect(tester.testTextInput.isVisible, isTrue);
+      expect(find.byKey(FotionKeys.toolbarButton('hideKeyboard')), findsOneWidget);
+      expect(tester.getRect(find.byKey(FotionKeys.mobileToolbar)).bottom, closeTo(phone.height - 300 - KeyboardToolbar.margin, 1));
+    });
+
+    mobileTest('scrolling the insert panel or the toolbar keeps the keyboard of a page that hides it on drag', (tester) async {
+      final demo = await pumpPhone(tester, keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag);
+      await demo.touchText('Owner', offset: 2);
+      await tester.drag(find.byKey(FotionKeys.toolbarButton('undo')), const Offset(-40, 0), kind: PointerDeviceKind.touch);
+      await tester.pump();
+      expect(demo.view.focusNode.hasPrimaryFocus, isTrue);
+      await demo.touchKey(FotionKeys.toolbarButton('slash'));
+      await tester.drag(find.byKey(FotionKeys.insertItem('heading1')), const Offset(0, -60), kind: PointerDeviceKind.touch);
+      await tester.pump();
+      expect(demo.view.focusNode.hasPrimaryFocus, isTrue);
+      expect(find.byKey(FotionKeys.toolbarPanel), findsOneWidget);
     });
 
     mobileTest('the insert panel adds a block after a non-empty line and converts an empty one', (tester) async {

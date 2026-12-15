@@ -1,3 +1,4 @@
+import 'package:flutter/gestures.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -54,6 +55,21 @@ void main() {
       expect(harness.view.rootClasses, contains(BlockSelection.contentClass));
     });
 
+    mobileTest('the context menu hides while the page scrolls and returns after it stops', (tester) async {
+      final harness = await pumpPlain(tester, FotionTester.paragraphs([for (var index = 0; index < 50; index++) 'line $index']));
+      await harness.doubleTouch(harness.offsetOf('line 8', offset: 1));
+      expect(find.byKey(FotionKeys.contextMenu), findsOneWidget);
+      final finger = await tester.startGesture(harness.offsetOf('line 14'), kind: PointerDeviceKind.touch);
+      for (var step = 0; step < 5; step++) {
+        await finger.moveBy(const Offset(0, -20));
+        await tester.pump();
+      }
+      expect(find.byKey(FotionKeys.contextMenu), findsNothing);
+      await finger.up();
+      await tester.pumpAndSettle();
+      expect(find.byKey(FotionKeys.contextMenu), findsOneWidget);
+    });
+
     mobileTest('copies, pastes and selects all from the context menu', (tester) async {
       final harness = await pumpPlain(tester, FotionTester.paragraphs(['hello brave world']));
       await harness.doubleTouch(harness.offsetOf('brave', offset: 2));
@@ -82,6 +98,56 @@ void main() {
   });
 
   group('IME deltas', () {
+    mobileTest('rebuilding the editor neither reattaches nor reshows the keyboard', (tester) async {
+      final harness = await pumpPlain(tester, FotionTester.paragraphs(['one']));
+      await harness.touchText('one', offset: 1);
+      tester.testTextInput.log.clear();
+      for (var index = 0; index < 3; index++) {
+        tester.element(find.byType(FotionEditor)).markNeedsBuild();
+        await tester.pump();
+      }
+      final methods = tester.testTextInput.log.map((call) => call.method);
+      expect(methods, isNot(contains('TextInput.setClient')));
+      expect(methods, isNot(contains('TextInput.show')));
+    });
+
+    mobileTest('scrolling the caret above an opening keyboard keeps focus in a drag dismissed scroll view', (tester) async {
+      final harness = await pumpEditor(
+        tester,
+        value: FotionTester.paragraphs([for (var index = 0; index < 40; index++) 'line $index']),
+        surface: phone,
+        insetsRemoved: true,
+        keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
+      );
+      await harness.touchText('line 24', offset: 2);
+      tester.testTextInput.log.clear();
+      tester.view.viewInsets = const FakeViewPadding(bottom: 300);
+      await tester.pump();
+      await tester.pump();
+      expect(tester.state<ScrollableState>(find.byType(Scrollable).first).position.pixels, greaterThan(0));
+      expect(harness.view.focusNode.hasPrimaryFocus, isTrue);
+      final methods = tester.testTextInput.log.map((call) => call.method);
+      expect(methods, isNot(contains('TextInput.hide')));
+      expect(methods, isNot(contains('TextInput.clearClient')));
+    });
+
+    mobileTest('an opening keyboard reveals the lines below the caret in its block', (tester) async {
+      const tail = 'tail paragraph that wraps over three lines';
+      final harness = await pumpEditor(
+        tester,
+        value: FotionTester.paragraphs([for (var index = 0; index < 18; index++) 'line $index', tail]),
+        surface: phone,
+        insetsRemoved: true,
+      );
+      await harness.touchText(tail, offset: 1);
+      tester.view.viewInsets = const FakeViewPadding(bottom: 300);
+      await tester.pump();
+      await tester.pump();
+      final block = harness.textBlockContaining(tail);
+      final bottom = block.localToGlobal(Offset(0, block.size.height)).dy;
+      expect(bottom, lessThanOrEqualTo(phone.height - harness.view.obscuredBottom));
+    });
+
     mobileTest('composes Polish characters with marked text', (tester) async {
       final harness = await pumpPlain(tester, FotionTester.paragraphs(['za']));
       await harness.touchText('za', offset: 2);

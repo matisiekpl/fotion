@@ -169,6 +169,11 @@ class FotionMenusState extends State<FotionMenus> {
   }
 
   void releaseKeyboard() {
+    final toolbar = toolbarKey.currentState;
+    if (toolbar?.panel != null) {
+      FocusManager.instance.primaryFocus?.unfocus();
+      toolbar!.close();
+    }
     if (EditorViewState.touchPlatform) editor.blur();
   }
 
@@ -328,14 +333,14 @@ class FotionMenusState extends State<FotionMenus> {
             crossAxisAlignment: CrossAxisAlignment.start,
             spacing: 4,
             children: [
-              if (touch) ContextMenu(menu: menu),
+              if (touch && !view.scrolling.value) ContextMenu(menu: menu),
               if (bubble) widget.bubbleMenuBuilder?.call(context) ?? BubbleMenu(key: bubbleKey, menu: menu, compact: menu.mobile),
             ],
           ),
         ),
       );
     }
-    if (widget.keyboardToolbar && menu.mobile && editor.editable && (focused || toolbarKey.currentState?.panel != null) && blockMenu == null) {
+    if (widget.keyboardToolbar && menu.mobile && editor.editable && (focused || toolbarKey.currentState?.panel != null) && blockMenu == null && !view.keyboardPending.value) {
       result.add(
         FloatingPortal(
           key: const ValueKey('toolbar'),
@@ -478,12 +483,13 @@ class FotionMenusState extends State<FotionMenus> {
     final current = menu;
     if (current == null) return const SizedBox.shrink();
     return ListenableBuilder(
-      listenable: Listenable.merge([current.view.hover, current.view.accessoryExtent]),
+      listenable: Listenable.merge([current.view.hover, current.view.accessoryExtent, current.view.keyboardInset, current.view.keyboardSuppressed, current.view.keyboardPending, current.view.scrolling]),
       builder: (context, child) {
         final handleWidget = handle(current, current.view.hover.value);
         final toolbar = widget.keyboardToolbar && current.mobile && current.editor.editable && current.view.focusNode.hasPrimaryFocus;
         return FloatingInsets(
           bottom: toolbar ? current.view.accessoryExtent.value : 0,
+          keyboard: current.view.keyboardSuppressed.value ? 0 : current.view.keyboardInset.value,
           child: Stack(clipBehavior: Clip.none, children: [?handleWidget, ...portals(current)]),
         );
       },
