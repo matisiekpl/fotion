@@ -38,9 +38,8 @@ class PlaceholderInfo {
   const PlaceholderInfo(this.position, this.node, this.text, this.kind, this.alwaysVisible);
 
   bool visible({required bool focused, required int selectionHead}) {
-    if (alwaysVisible) return true;
-    if (!focused) return false;
-    if (kind == PlaceholderKind.heading) return true;
+    if (kind == PlaceholderKind.title) return true;
+    if (!focused) return alwaysVisible;
     return selectionHead >= position && selectionHead <= position + node.nodeSize;
   }
 }

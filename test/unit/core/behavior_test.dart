@@ -64,7 +64,7 @@ void main() {
       expect(TestEditor.types(empty), ['banner', 'paragraph', 'recorder']);
       expect(visiblePlaceholders(empty), ['paragraph']);
       expect(visiblePlaceholders(make(content: TestEditor.paragraphs(['a']))), isEmpty);
-      expect(visiblePlaceholders(make(content: TestEditor.paragraphs(['', '']))), isEmpty);
+      expect(visiblePlaceholders(make(content: TestEditor.paragraphs(['', '']))), ['paragraph']);
       final titled = make(
         withTitle: true,
         content: document([

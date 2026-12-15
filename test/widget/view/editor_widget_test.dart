@@ -224,8 +224,13 @@ void main() {
       expect(richText(paragraphPlaceholder), findsOneWidget);
     });
 
+    testWidgets('shows one placeholder without focus when the document has only empty paragraphs', (tester) async {
+      await pumpEditor(tester, value: FotionTester.paragraphs(['', '']));
+      expect(richText(paragraphPlaceholder), findsOneWidget);
+    });
+
     testWidgets('hides placeholders of unfocused paragraphs when the document is not empty', (tester) async {
-      final harness = await pumpEditor(tester, value: FotionTester.paragraphs(['', '']));
+      final harness = await pumpEditor(tester, value: FotionTester.paragraphs(['', 'a']));
       expect(richText(paragraphPlaceholder), findsNothing);
       await harness.focus();
       harness.editor.dispatch(harness.editor.state.transaction.setSelection(pm.TextSelection.create(harness.editor.state.doc, 1)));

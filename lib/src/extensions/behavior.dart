@@ -171,7 +171,7 @@ class Behavior {
     var empty = true;
     document.forEach((node, offset, index) {
       if ((withTitle && index == 0) || pinned.contains(node.type.name)) return;
-      empty = empty && first == null && node.type.name == 'paragraph' && node.content.size == 0;
+      empty = empty && node.type.name == 'paragraph' && node.content.size == 0;
       first ??= offset;
     });
     return empty ? first : null;

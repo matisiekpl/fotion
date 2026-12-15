@@ -174,7 +174,18 @@ void main() {
       expect(placeholders.map((placeholder) => placeholder.text).take(3), ['Untitled', 'Heading', 'Toggle']);
       expect(placeholders.first.alwaysVisible, isTrue);
       expect(placeholders[1].visible(focused: false, selectionHead: 0), isFalse);
-      expect(placeholders[1].visible(focused: true, selectionHead: 0), isTrue);
+      expect(placeholders[1].visible(focused: true, selectionHead: 0), isFalse);
+      expect(placeholders[1].visible(focused: true, selectionHead: 3), isTrue);
+    });
+
+    test('shows one placeholder at a time', () {
+      const option = PlaceholderOption(paragraph: 'Hint');
+      const labels = FotionLabels.of(FotionLocale.en);
+      final editor = TestEditor.create(content: TestEditor.paragraphs(['', '']));
+      final placeholders = Placeholders.collect(editor, editor.state, option, labels);
+      expect(placeholders.map((placeholder) => placeholder.text), ['Hint', 'Hint']);
+      expect(placeholders.map((placeholder) => placeholder.visible(focused: false, selectionHead: 1)), [true, false]);
+      expect(placeholders.map((placeholder) => placeholder.visible(focused: true, selectionHead: 3)), [false, true]);
     });
 
     test('emits transaction origins and selection updates', () {
