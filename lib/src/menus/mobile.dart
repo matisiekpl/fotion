@@ -154,7 +154,7 @@ class KeyboardToolbarState extends State<KeyboardToolbar> {
           width: 44,
           height: 38,
           margin: const EdgeInsets.symmetric(vertical: 6),
-          decoration: BoxDecoration(color: active && text == null ? theme.hover : null, borderRadius: BorderRadius.circular(10)),
+          decoration: BoxDecoration(color: active && text == null ? theme.hover : null, borderRadius: BorderRadius.circular(19)),
           child: Center(
             child: text != null
                 ? Text(
@@ -383,13 +383,13 @@ class KeyboardToolbarState extends State<KeyboardToolbar> {
                   Expanded(
                     child: SingleChildScrollView(
                       scrollDirection: Axis.horizontal,
-                      padding: const EdgeInsets.symmetric(horizontal: 6),
+                      padding: const EdgeInsets.symmetric(horizontal: 5),
                       child: Row(key: barKey, children: row()),
                     ),
                   ),
                   Container(width: 1, height: 28, color: theme.divider),
                   Padding(
-                    padding: const EdgeInsets.symmetric(horizontal: 6),
+                    padding: const EdgeInsets.symmetric(horizontal: 5),
                     child: closing
                         ? button('closePanel', FotionIcons.closeCircle, () => enter(ToolbarMode.main), label: LabelKey.close)
                         : button('hideKeyboard', FotionIcons.keyboardHide, view.focusNode.unfocus, label: LabelKey.hideKeyboard),
