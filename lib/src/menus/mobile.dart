@@ -224,7 +224,7 @@ class KeyboardToolbarState extends State<KeyboardToolbar> {
         constraints: const BoxConstraints(minHeight: 52),
         padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 6),
         decoration: BoxDecoration(
-          color: active ? theme.accentSoft : theme.surface,
+          color: active ? theme.accentSoft : (theme.isDark ? theme.background : theme.codeBackground),
           border: Border.all(color: active ? FotionThemeData.accent : const Color(0x00000000)),
           borderRadius: BorderRadius.circular(12),
         ),
@@ -233,11 +233,10 @@ class KeyboardToolbarState extends State<KeyboardToolbar> {
             SizedBox(width: 30, child: leading),
             const SizedBox(width: 10),
             Expanded(
-              child: Text(
-                title,
-                maxLines: 2,
-                overflow: TextOverflow.ellipsis,
-                style: TextStyle(color: theme.text, fontSize: 15, height: 1.2),
+              child: FittedBox(
+                fit: BoxFit.scaleDown,
+                alignment: Alignment.centerLeft,
+                child: Text(title, maxLines: 1, softWrap: false, style: TextStyle(color: theme.text, fontSize: 15, height: 1.2)),
               ),
             ),
           ],
@@ -350,13 +349,12 @@ class KeyboardToolbarState extends State<KeyboardToolbar> {
     if (inset > 120 && !view.keyboardSuppressed.value) keyboardHeight = inset;
     final bottomPadding = MediaQuery.paddingOf(context).bottom;
     final closing = panelArea;
-    final sheet = theme.isDark ? theme.background : theme.codeBackground;
     return DecoratedBox(
       decoration: panelArea
           ? BoxDecoration(
-              color: sheet,
-              borderRadius: const BorderRadius.vertical(top: Radius.circular(16)),
-              border: Border(top: BorderSide(color: theme.border)),
+              color: theme.surface,
+              borderRadius: const BorderRadius.vertical(top: Radius.circular(20)),
+              boxShadow: [BoxShadow(color: Color.fromRGBO(15, 15, 15, theme.isDark ? 0.4 : 0.1), offset: const Offset(0, -2), blurRadius: 20)],
             )
           : const BoxDecoration(),
       child: Column(
@@ -373,7 +371,12 @@ class KeyboardToolbarState extends State<KeyboardToolbar> {
                 color: theme.isDark ? const Color(0xFF2A2A2A) : theme.surface,
                 borderRadius: BorderRadius.circular(KeyboardToolbar.barHeight / 2),
                 border: Border.all(color: theme.border),
-                boxShadow: theme.shadows,
+                boxShadow: panelArea
+                    ? null
+                    : [
+                        BoxShadow(color: Color.fromRGBO(15, 15, 15, theme.isDark ? 0.3 : 0.06), offset: const Offset(0, 1), blurRadius: 3),
+                        BoxShadow(color: Color.fromRGBO(15, 15, 15, theme.isDark ? 0.35 : 0.08), offset: const Offset(0, 6), blurRadius: 16),
+                      ],
               ),
               child: Row(
                 children: [
@@ -396,10 +399,9 @@ class KeyboardToolbarState extends State<KeyboardToolbar> {
             ),
           ),
           if (panelArea)
-            Container(
+            SizedBox(
               key: FotionKeys.toolbarPanel,
               height: keyboardHeight - bottomPadding > 200 ? keyboardHeight : 300,
-              color: sheet,
               child: ListView(padding: EdgeInsets.fromLTRB(16, 0, 16, 16 + bottomPadding), children: panelContent()),
             ),
           if (panel == ToolbarPanel.link)
