@@ -99,9 +99,9 @@ class ViewRegistry {
     return (position: best.contentStart + offset, inside: best.atomAt(local, offset));
   }
 
-  Rect? coordsAtPos(int position) {
+  Rect? coordsAtPos(int position, {TextAffinity affinity = TextAffinity.downstream}) {
     final block = textBlockAt(position);
-    if (block != null && block.hasSize) return block.caretRect(position - block.contentStart).shift(block.localToGlobal(Offset.zero));
+    if (block != null && block.hasSize) return block.caretRect(position - block.contentStart, affinity: affinity).shift(block.localToGlobal(Offset.zero));
     final after = frameAt(position);
     if (after != null && after.hasSize) {
       final rect = after.globalRect;
@@ -314,8 +314,15 @@ class RenderTextBlock extends RenderProxyBox {
 
   double get lineHeight => paragraph.text.style?.fontSize != null ? paragraph.text.style!.fontSize! * (paragraph.text.style!.height ?? 1.2) : 24;
 
-  Rect caretRect(int offset) {
-    final position = TextPosition(offset: clampOffset(offset));
+  Rect caretRect(int offset, {TextAffinity affinity = TextAffinity.downstream}) {
+    final clamped = clampOffset(offset);
+    final after = clamped < length ? node.childAfter(clamped).node : null;
+    if (after?.isText != true && clamped > 0 && node.childBefore(clamped).node?.isText == true) {
+      final previous = TextPosition(offset: clamped - 1);
+      final box = paragraph.getBoxesForSelection(TextSelection(baseOffset: clamped - 1, extentOffset: clamped)).lastOrNull;
+      if (box != null) return Rect.fromLTWH(box.right, paragraph.getOffsetForCaret(previous, Rect.zero).dy, caretWidth, paragraph.getFullHeightForCaret(previous));
+    }
+    final position = TextPosition(offset: clamped, affinity: affinity);
     final origin = paragraph.getOffsetForCaret(position, Rect.zero);
     final height = paragraph.getFullHeightForCaret(position);
     return Rect.fromLTWH(origin.dx, origin.dy, caretWidth, height > 0 ? height : lineHeight);

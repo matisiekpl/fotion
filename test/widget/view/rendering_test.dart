@@ -201,6 +201,18 @@ void main() {
     });
   });
 
+  group('caret', () {
+    testWidgets('the caret after a trailing space at the end of a paragraph spans the text line', (tester) async {
+      final harness = await pumpEditor(tester, value: FotionTester.paragraphs(['tes ']));
+      final block = harness.textBlockContaining('tes ');
+      final inside = block.caretRect(2);
+      final end = block.caretRect(4);
+      expect(end.top, inside.top);
+      expect(end.height, inside.height);
+      expect(end.left, greaterThan(block.caretRect(3).left));
+    });
+  });
+
   group('block text', () {
     testWidgets('read only block text lines up with an editable line of the same block layout', (tester) async {
       Widget row(Widget child) => Row(crossAxisAlignment: CrossAxisAlignment.start, children: [const SizedBox(width: 88), const SizedBox(width: 8), Expanded(child: child)]);
@@ -273,6 +285,43 @@ void main() {
         ),
       );
       expect(harness.textBlockContaining(' with').size.height, harness.textBlockContaining('plain').size.height);
+    });
+
+    testWidgets('the caret after a trailing space before a wrapped chip spans the text line', (tester) async {
+      final badge = FotionBlock(
+        name: 'badge',
+        kind: BlockKind.inline,
+        widgetBuilder: (context, block) => const Padding(
+          padding: EdgeInsets.symmetric(vertical: 2),
+          child: SizedBox(width: 400, child: Text('Badge', style: TextStyle(fontSize: 12))),
+        ),
+      );
+      const text = 'No kurwa, no! Co ty gadasz? ';
+      final harness = await pumpEditor(
+        tester,
+        widget: FotionEditor(
+          value: {
+            'type': 'doc',
+            'content': [
+              {
+                'type': 'paragraph',
+                'content': [
+                  {'type': 'text', 'text': text},
+                  {'type': 'badge'},
+                ],
+              },
+            ],
+          },
+          blocks: [badge],
+          services: FotionTester.services,
+        ),
+      );
+      final block = harness.textBlockContaining(text);
+      final inside = block.caretRect(text.length - 1);
+      final end = block.caretRect(text.length);
+      expect(end.top, inside.top);
+      expect(end.height, inside.height);
+      expect(end.left, greaterThan(inside.left));
     });
   });
 }

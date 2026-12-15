@@ -116,7 +116,11 @@ class PointerDrag extends StatelessWidget {
         onPointerMove: (event) => onUpdate(event.position),
         onPointerUp: (event) => onEnd(),
         onPointerCancel: (event) => onEnd(),
-        child: child,
+        child: RawGestureDetector(
+          behavior: HitTestBehavior.opaque,
+          gestures: {EagerGestureRecognizer: GestureRecognizerFactoryWithHandlers<EagerGestureRecognizer>(EagerGestureRecognizer.new, (recognizer) {})},
+          child: child,
+        ),
       ),
     );
   }

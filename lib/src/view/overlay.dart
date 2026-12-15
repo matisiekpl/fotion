@@ -81,7 +81,7 @@ class OverlayGeometry {
     final selection = state.selection;
     if (view.touchSelection && editor.editable && selection is pm.TextSelection && !selection.empty) {
       start = local(view.coordsAtPos(selection.from));
-      end = local(view.coordsAtPos(selection.to));
+      end = local(view.coordsAtPos(selection.to, affinity: TextAffinity.upstream));
     }
     Rect? hint;
     String? hintText;
@@ -218,11 +218,10 @@ class SelectionHandleState extends State<SelectionHandle> {
   @override
   Widget build(BuildContext context) {
     final line = widget.line;
-    final x = widget.start ? line.left : line.right;
     final height = apple ? line.height + 16 : line.height + 22;
     final top = apple ? line.top - 8 : line.top;
     return Positioned(
-      left: x - SelectionHandle.touchSize / 2,
+      left: line.left - SelectionHandle.touchSize / 2,
       top: top,
       width: SelectionHandle.touchSize,
       height: height,

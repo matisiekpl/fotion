@@ -459,7 +459,7 @@ class EditorViewState extends State<EditorView> with TickerProviderStateMixin, W
 
   ({int position, int inside})? posAtCoords(Offset global) => registry.posAtCoords(global);
 
-  Rect? coordsAtPos(int position) => registry.coordsAtPos(position);
+  Rect? coordsAtPos(int position, {TextAffinity affinity = TextAffinity.downstream}) => registry.coordsAtPos(position, affinity: affinity);
 
   Rect? nodeRect(int position) => registry.nodeRect(position) ?? inlineRect(position);
 

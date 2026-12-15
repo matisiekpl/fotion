@@ -102,12 +102,14 @@ class BlockBuilder {
 
   BlockBuilder(this.view, this.theme, this.decorations)
       : state = view.editor.state,
-        selectedPositions = {for (final block in BlockSelection.selectedBlocks(view.editor.state)) block.position},
+        selectedPositions = touchText(view) ? const {} : {for (final block in BlockSelection.selectedBlocks(view.editor.state)) block.position},
         placeholders = {
           for (final decoration in decorations)
             if (decoration.key == 'placeholder' && decoration.payload is PlaceholderInfo) decoration.from: decoration.payload as PlaceholderInfo,
         },
-        spansBlocks = BlockSelection.spansBlocks(view.editor.state);
+        spansBlocks = !touchText(view) && BlockSelection.spansBlocks(view.editor.state);
+
+  static bool touchText(EditorViewState view) => view.touchSelection && view.editor.state.selection is pm.TextSelection;
 
   EditorCore get editor => view.editor;
 

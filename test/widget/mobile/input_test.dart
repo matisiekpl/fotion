@@ -43,16 +43,87 @@ void main() {
       expect(harness.inside(find.byKey(FotionKeys.contextMenu)), isTrue);
     });
 
-    mobileTest('dragging a handle across blocks turns on block selection', (tester) async {
+    mobileTest('dragging a handle across blocks keeps a text selection with both handles', (tester) async {
       final harness = await pumpPlain(tester, FotionTester.paragraphs(['hello brave world', 'second line']));
       await harness.doubleTouch(harness.offsetOf('brave', offset: 2));
       final handle = await tester.startGesture(tester.getCenter(find.byKey(FotionKeys.selectionHandleEnd)));
-      await handle.moveTo(harness.offsetOf('second line', offset: 6) + const Offset(0, 12));
+      await handle.moveTo(harness.offsetOf('second line', offset: 3));
       await handle.up();
       await tester.pump();
       await tester.pump();
-      expect(BlockSelection.spansBlocks(harness.editor.state), isTrue);
-      expect(harness.view.rootClasses, contains(BlockSelection.contentClass));
+      final selection = harness.editor.state.selection;
+      expect(selection, isA<pm.TextSelection>());
+      expect(harness.editor.state.doc.textBetween(selection.from, selection.to, ' '), 'brave world sec');
+      expect(find.byKey(FotionKeys.selectionHandleStart), findsOneWidget);
+      expect(find.byKey(FotionKeys.selectionHandleEnd), findsOneWidget);
+      expect(harness.textBlockContaining('hello brave world').paintData.selectionStart, 6);
+      expect(harness.textBlockContaining('second line').paintData.selectionEnd, 3);
+      expect(find.byKey(FotionKeys.contextMenu), findsOneWidget);
+    });
+
+    mobileTest('double tap on a trailing space selects the word before it', (tester) async {
+      final harness = await pumpPlain(tester, FotionTester.paragraphs(['tes ']));
+      final block = harness.textBlockContaining('tes ');
+      final space = block.caretRect(3);
+      final end = block.caretRect(4);
+      await harness.doubleTouch(block.localToGlobal(Offset((space.left + end.left) / 2 + 1, space.center.dy)));
+      final selection = harness.editor.state.selection;
+      expect(harness.editor.state.doc.textBetween(selection.from, selection.to), 'tes');
+    });
+
+    mobileTest('the end handle stands on the end of the selection highlight', (tester) async {
+      final harness = await pumpPlain(tester, FotionTester.paragraphs(['hello brave world']));
+      await harness.doubleTouch(harness.offsetOf('brave', offset: 2));
+      await tester.pump();
+      final block = harness.textBlockContaining('hello brave world');
+      final highlight = block.selectionRects(6, 11).last.shift(block.localToGlobal(Offset.zero));
+      final handle = tester.getRect(find.byKey(FotionKeys.selectionHandleEnd));
+      expect(handle.center.dx, closeTo(highlight.right, 0.5));
+      final start = tester.getRect(find.byKey(FotionKeys.selectionHandleStart));
+      expect(start.center.dx, closeTo(block.selectionRects(6, 11).first.shift(block.localToGlobal(Offset.zero)).left, 0.5));
+    });
+
+    mobileTest('dragging a handle down over lines wins against the page scroll', (tester) async {
+      final harness = await pumpEditor(
+        tester,
+        value: FotionTester.paragraphs([for (var index = 0; index < 40; index++) 'line $index']),
+        surface: phone,
+        keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
+      );
+      final scroll = tester.state<ScrollableState>(find.byType(Scrollable).first).position;
+      scroll.jumpTo(100);
+      await tester.pump();
+      await harness.touchText('line 8', offset: 1);
+      await harness.doubleTouch(harness.offsetOf('line 8', offset: 1));
+      final handle = await tester.startGesture(tester.getCenter(find.byKey(FotionKeys.selectionHandleEnd)), kind: PointerDeviceKind.touch);
+      final target = harness.offsetOf('line 11', offset: 3);
+      final from = tester.getCenter(find.byKey(FotionKeys.selectionHandleEnd));
+      for (var step = 1; step <= 10; step++) {
+        await handle.moveTo(Offset.lerp(from, target, step / 10)!);
+        await tester.pump();
+      }
+      await handle.up();
+      await tester.pump();
+      expect(scroll.pixels, 100);
+      expect(harness.view.focusNode.hasPrimaryFocus, isTrue);
+      expect(harness.editor.state.selection.to, harness.positionOf('line 11', 3));
+    });
+
+    mobileTest('the end handle of a selection ending at a soft wrap stays on the wrapped line', (tester) async {
+      const text = 'first words of a wrapped paragraph that continues below';
+      final harness = await pumpPlain(tester, FotionTester.paragraphs([text]));
+      final block = harness.textBlockContaining(text);
+      final wrap = block.offsetAt(Offset(0, block.caretRect(0).bottom + 4));
+      expect(wrap, greaterThan(0));
+      await harness.doubleTouch(harness.offsetOf(text, offset: 1));
+      final start = harness.positionOf(text, 0);
+      harness.editor.dispatch(harness.editor.state.transaction.setSelection(pm.TextSelection.create(harness.editor.state.doc, start, start + wrap)));
+      await tester.pump();
+      await tester.pump();
+      final handle = tester.getRect(find.byKey(FotionKeys.selectionHandleEnd));
+      final firstLine = block.caretRect(0).shift(block.localToGlobal(Offset.zero));
+      expect(handle.center.dy, lessThan(firstLine.bottom));
+      expect(handle.center.dx, greaterThan(firstLine.left + 40));
     });
 
     mobileTest('the context menu hides while the page scrolls and returns after it stops', (tester) async {

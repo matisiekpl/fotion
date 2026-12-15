@@ -115,7 +115,10 @@ class EditorGestures {
         return;
       }
       if (block == null) return;
-      final word = block.wordAt(hit.position - block.contentStart);
+      var word = block.wordAt(hit.position - block.contentStart);
+      while (word.start > 0 && block.node.textBetween(word.start, word.end, ' ', ' ').trim().isEmpty) {
+        word = block.wordAt(word.start - 1);
+      }
       dispatchSelection(pm.TextSelection.create(document, block.contentStart + word.start, block.contentStart + word.end));
       return;
     }
