@@ -200,4 +200,79 @@ void main() {
       expect(tester.widget<RichText>(richText('hello')).text.style!.color, FotionThemeData.light.text);
     });
   });
+
+  group('block text', () {
+    testWidgets('read only block text lines up with an editable line of the same block layout', (tester) async {
+      Widget row(Widget child) => Row(crossAxisAlignment: CrossAxisAlignment.start, children: [const SizedBox(width: 88), const SizedBox(width: 8), Expanded(child: child)]);
+      final live = FotionBlock(name: 'live', widgetBuilder: (context, block) => row(const FotionBlockText(TextSpan(text: 'hello world'))));
+      final line = FotionBlock(name: 'line', content: BlockContent.inline, widgetBuilder: (context, block) => row(const FotionBlockContent()));
+      await pumpEditor(
+        tester,
+        widget: FotionEditor(
+          value: {
+            'type': 'doc',
+            'content': [
+              {'type': 'live'},
+              {
+                'type': 'line',
+                'content': [
+                  {'type': 'text', 'text': 'hello world'},
+                ],
+              },
+            ],
+          },
+          blocks: [live, line],
+          services: FotionTester.services,
+        ),
+      );
+      final texts = find.text('hello world', findRichText: true);
+      expect(texts, findsNWidgets(2));
+      final readOnly = tester.getRect(texts.at(0));
+      final editable = tester.getRect(texts.at(1));
+      expect(readOnly.left, editable.left);
+      expect(readOnly.size, editable.size);
+      final rows = find.byType(Row);
+      expect(tester.getRect(rows.at(1)).top - tester.getRect(rows.at(0)).top, tester.getSize(rows.at(0)).height + 2);
+      expect(tester.getSize(rows.at(0)).height, tester.getSize(rows.at(1)).height);
+    });
+  });
+
+  group('inline blocks', () {
+    testWidgets('a chip with its own text keeps the paragraph line height', (tester) async {
+      final badge = FotionBlock(
+        name: 'badge',
+        kind: BlockKind.inline,
+        widgetBuilder: (context, block) => const Padding(
+          padding: EdgeInsets.symmetric(vertical: 2),
+          child: Text('Badge', style: TextStyle(fontSize: 15)),
+        ),
+      );
+      final harness = await pumpEditor(
+        tester,
+        widget: FotionEditor(
+          value: {
+            'type': 'doc',
+            'content': [
+              {
+                'type': 'paragraph',
+                'content': [
+                  {'type': 'badge'},
+                  {'type': 'text', 'text': ' with'},
+                ],
+              },
+              {
+                'type': 'paragraph',
+                'content': [
+                  {'type': 'text', 'text': 'plain'},
+                ],
+              },
+            ],
+          },
+          blocks: [badge],
+          services: FotionTester.services,
+        ),
+      );
+      expect(harness.textBlockContaining(' with').size.height, harness.textBlockContaining('plain').size.height);
+    });
+  });
 }

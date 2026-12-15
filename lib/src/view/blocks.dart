@@ -301,8 +301,16 @@ class BlockBuilder {
 
   String unsupportedLabel(Node node) => '${labels[LabelKey.blockUnsupported]}: ${node.attrs['originalType'] ?? node.type.name}';
 
-  FotionBlockController controller(Node node, int position, {Widget Function(BuildContext context)? content}) {
-    return FotionBlockController(editor: editor, node: node, position: position, selected: nodeSelected(position) || selectedPositions.contains(position), contentBuilder: content);
+  FotionBlockController controller(Node node, int position, {Widget Function(BuildContext context)? content, BlockContext? context}) {
+    return FotionBlockController(
+      editor: editor,
+      node: node,
+      position: position,
+      selected: nodeSelected(position) || selectedPositions.contains(position),
+      contentBuilder: content,
+      textStyle: context?.style ?? const TextStyle(),
+      textPadding: context?.paragraphPadding ?? EdgeInsets.zero,
+    );
   }
 
   TextStyle headingStyle(Node node, TextStyle style, bool isTitle) {
@@ -449,7 +457,7 @@ class BlockBuilder {
     } else if (definition.content == BlockContent.blocks) {
       content = (buildContext) => column(children(node, position + 1, context.copyWith(checked: false)));
     }
-    final block = controller(node, position, content: content);
+    final block = controller(node, position, content: content, context: context);
     final builder = definition.widgetBuilder;
     Widget body;
     if (builder != null) {

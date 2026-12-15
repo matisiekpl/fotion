@@ -89,7 +89,7 @@ class InlineSpans {
           alignment: PlaceholderAlignment.baseline,
           baseline: TextBaseline.alphabetic,
           style: markStyle(style, child.marks, theme),
-          child: atomBuilder(child, start),
+          child: DefaultTextStyle.merge(style: const TextStyle(height: FotionThemeData.inlineLineHeight), child: atomBuilder(child, start)),
         ));
       }
     });

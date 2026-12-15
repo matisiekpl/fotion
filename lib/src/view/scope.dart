@@ -6,6 +6,7 @@ import '../core/origin.dart';
 import '../extensions/ui.dart';
 import '../extensions/upload.dart';
 import '../model/model.dart';
+import '../theme/theme.dart';
 import 'editor_view.dart';
 
 typedef FotionBlockBuilder = Widget Function(BuildContext context, FotionBlockController block);
@@ -53,8 +54,18 @@ class FotionBlockController {
   final int position;
   final bool selected;
   final Widget Function(BuildContext context)? contentBuilder;
+  final TextStyle textStyle;
+  final EdgeInsets textPadding;
 
-  const FotionBlockController({required this.editor, required this.node, required this.position, this.selected = false, this.contentBuilder});
+  const FotionBlockController({
+    required this.editor,
+    required this.node,
+    required this.position,
+    this.selected = false,
+    this.contentBuilder,
+    this.textStyle = const TextStyle(),
+    this.textPadding = EdgeInsets.zero,
+  });
 
   Attrs get attrs => node.attrs;
 
@@ -147,5 +158,23 @@ class FotionBlockContent extends StatelessWidget {
   Widget build(BuildContext context) {
     final controller = FotionBlockScope.of(context);
     return controller.contentBuilder?.call(context) ?? const SizedBox.shrink();
+  }
+}
+
+class FotionBlockText extends StatelessWidget {
+  final InlineSpan text;
+
+  const FotionBlockText(this.text, {super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    final controller = FotionBlockScope.of(context);
+    return Padding(
+      padding: controller.textPadding,
+      child: DefaultTextStyle.merge(
+        style: const TextStyle(height: FotionThemeData.inlineLineHeight),
+        child: RichText(text: TextSpan(style: controller.textStyle, children: [text]), textScaler: MediaQuery.maybeTextScalerOf(context) ?? TextScaler.noScaling),
+      ),
+    );
   }
 }

@@ -39,6 +39,7 @@ class FotionThemeData {
   static const double narrowWidth = 640;
   static const double fontSize = 16;
   static const double lineHeight = 1.5;
+  static const double inlineLineHeight = 1.2;
   static const List<String> fontFamilyFallback = ['-apple-system', 'BlinkMacSystemFont', 'Segoe UI', 'Helvetica', 'Arial', 'Apple Color Emoji', 'Segoe UI Emoji'];
   static const List<String> monospaceFamilyFallback = ['SFMono-Regular', 'Menlo', 'Consolas', 'Liberation Mono', 'Courier', 'monospace'];
 

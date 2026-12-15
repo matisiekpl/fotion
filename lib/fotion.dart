@@ -29,7 +29,7 @@ export 'src/view/editor_view.dart' show FotionViewHooks, FotionLongPress, Fotion
 export 'src/view/icons.dart' show FotionIcon, FotionIconData, FotionIcons;
 export 'src/view/keys.dart' show FotionKeys;
 export 'src/view/media.dart' show MediaUploadViewState;
-export 'src/view/scope.dart' show FotionBlockBuilder, FotionBlockController, FotionBlockScope, FotionBlockContent, FotionUploadTask, BlockPopover;
+export 'src/view/scope.dart' show FotionBlockBuilder, FotionBlockController, FotionBlockScope, FotionBlockContent, FotionBlockText, FotionUploadTask, BlockPopover;
 export 'src/menus/date.dart' show FotionDatePicker;
 export 'src/menus/emoji.dart' show FotionEmojiPicker, EmojiData, EmojiCategory, EmojiEntry, EmojiGroup;
 export 'src/menus/floating.dart' show FloatingPortal, FloatingPlacement, MenuSurface, MenuItem, MenuGroupTitle;
