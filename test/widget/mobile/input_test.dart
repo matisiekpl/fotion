@@ -61,6 +61,62 @@ void main() {
       expect(find.byKey(FotionKeys.contextMenu), findsOneWidget);
     });
 
+    mobileTest('backspace from the keyboard deletes a selection across blocks and joins them', (tester) async {
+      final harness = await pumpPlain(tester, FotionTester.paragraphs(['hello brave world', 'middle', 'second line']));
+      await harness.touchText('hello brave world', offset: 1);
+      harness.editor.dispatch(harness.editor.state.transaction.setSelection(pm.TextSelection.create(harness.editor.state.doc, harness.positionOf('hello brave world', 6), harness.positionOf('second line', 7))));
+      await tester.pump();
+      await harness.deleteBackward();
+      expect(harness.texts, ['hello line']);
+    });
+
+    mobileTest('backspace deletes a selection over custom lines above a locked pinned block', (tester) async {
+      final line = FotionBlock(name: 'speakerLine', content: BlockContent.inline, widgetBuilder: (context, block) => const FotionBlockContent());
+      final recorder = FotionBlock(name: 'recorder', placement: BlockPlacement.pinnedEnd, locked: true, selectable: false, widgetBuilder: (context, block) => const SizedBox(height: 80));
+      final harness = await pumpEditor(
+        tester,
+        widget: FotionEditor(
+          value: {
+            'type': 'doc',
+            'content': [
+              ...FotionTester.paragraphs(['tes '])['content']! as List,
+              for (final text in ['Raz, dwa, trzy.', 'straty rzadko'])
+                {
+                  'type': 'speakerLine',
+                  'content': [
+                    {'type': 'text', 'text': text},
+                  ],
+                },
+              {'type': 'recorder'},
+            ],
+          },
+          blocks: [line, recorder],
+          services: FotionTester.services,
+        ),
+        surface: phone,
+      );
+      await harness.doubleTouch(harness.offsetOf('tes ', offset: 1));
+      final handle = await tester.startGesture(tester.getCenter(find.byKey(FotionKeys.selectionHandleEnd)), kind: PointerDeviceKind.touch);
+      await handle.moveTo(harness.offsetOf('straty rzadko', offset: 13) + const Offset(0, 60));
+      await handle.up();
+      await tester.pump();
+      await tester.pump();
+      await harness.deleteBackward();
+      expect(harness.editor.state.doc.textContent, isNot(contains('rzadk')));
+      expect(harness.editor.state.doc.textContent, isNot(startsWith('tes')));
+    });
+
+    mobileTest('a composing backspace from the keyboard deletes a selection across blocks', (tester) async {
+      final harness = await pumpPlain(tester, FotionTester.paragraphs(['hello brave world', 'straty rzadko']));
+      await harness.touchText('hello brave world', offset: 1);
+      harness.editor.dispatch(harness.editor.state.transaction.setSelection(pm.TextSelection.create(harness.editor.state.doc, harness.positionOf('hello brave world', 6), harness.positionOf('straty rzadko', 13))));
+      await tester.pump();
+      final value = harness.view.input.value;
+      final head = value.selection.baseOffset;
+      await harness.sendDeltas([EditorHarness.delta(value.text, '', head - 1, head, selection: head - 1, composing: TextRange(start: head - 6, end: head - 1))]);
+      expect(harness.texts, ['hello ']);
+    });
+
     mobileTest('double tap on a trailing space selects the word before it', (tester) async {
       final harness = await pumpPlain(tester, FotionTester.paragraphs(['tes ']));
       final block = harness.textBlockContaining('tes ');

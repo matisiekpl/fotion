@@ -158,6 +158,11 @@ class EditorTextInput with TextInputClient, DeltaTextInputClient {
       }
       return;
     }
+    if (!selection.empty && buffer.isCollapsed) {
+      editor.isComposing = false;
+      if (!view.keyboard.runKey('Backspace')) editor.dispatch(state.transaction.deleteSelection());
+      return;
+    }
     if (!composing) editor.isComposing = false;
     if (!composing && (!selection.empty || blockStart < 0)) {
       if (!view.keyboard.runKey('Backspace')) view.keyboard.deleteCharacter(-1);
@@ -172,7 +177,7 @@ class EditorTextInput with TextInputClient, DeltaTextInputClient {
 
   void selectionUpdate(TextSelection selection, TextRange composing) {
     editor.isComposing = composing.isValid && !composing.isCollapsed;
-    if (!selection.isValid || blockStart < 0) return;
+    if (!selection.isValid || blockStart < 0 || (!state.selection.empty && value.selection.isCollapsed)) return;
     final anchor = positionOf(selection.baseOffset);
     final head = positionOf(selection.extentOffset);
     if (anchor == head && !selection.isCollapsed) return;
