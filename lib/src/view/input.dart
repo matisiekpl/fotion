@@ -18,6 +18,8 @@ class EditorTextInput with TextInputClient, DeltaTextInputClient {
   TextInputConnection? connection;
   TextEditingValue value = TextEditingValue.empty;
   bool applying = false;
+  Offset? floatingOrigin;
+  Offset? floatingCaret;
 
   EditorTextInput(this.view);
 
@@ -271,7 +273,25 @@ class EditorTextInput with TextInputClient, DeltaTextInputClient {
   void performPrivateCommand(String action, Map<String, dynamic> data) {}
 
   @override
-  void updateFloatingCursor(RawFloatingCursorPoint point) {}
+  void updateFloatingCursor(RawFloatingCursorPoint point) {
+    switch (point.state) {
+      case FloatingCursorDragState.Start:
+        floatingOrigin = point.offset ?? Offset.zero;
+        floatingCaret = view.coordsAtPos(state.selection.head)?.center;
+      case FloatingCursorDragState.Update:
+        final origin = floatingOrigin;
+        final caret = floatingCaret;
+        if (origin == null || caret == null) return;
+        final hit = view.posAtCoords(caret + point.offset! - origin);
+        if (hit == null) return;
+        final selection = pm.Selection.near(state.doc.resolve(hit.position));
+        if (selection.eq(state.selection)) return;
+        editor.dispatch(state.transaction.setSelection(selection).scrollIntoView());
+      case FloatingCursorDragState.End:
+        floatingOrigin = null;
+        floatingCaret = null;
+    }
+  }
 
   @override
   void showAutocorrectionPromptRect(int start, int end) {}

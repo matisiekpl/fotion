@@ -169,6 +169,25 @@ void main() {
   });
 
   group('IME deltas', () {
+    mobileTest('the space bar trackpad moves the caret within and across lines', (tester) async {
+      final harness = await pumpPlain(tester, FotionTester.paragraphs(['abcdef', 'ghijkl']));
+      await harness.touchText('abcdef', offset: 1);
+      final start = harness.offsetOf('abcdef', offset: 1);
+      const origin = Offset(100, 100);
+      harness.view.input.updateFloatingCursor(RawFloatingCursorPoint(state: FloatingCursorDragState.Start, offset: origin));
+      harness.view.input.updateFloatingCursor(RawFloatingCursorPoint(state: FloatingCursorDragState.Update, offset: origin + harness.offsetOf('abcdef', offset: 4) - start));
+      await tester.pump();
+      expect(harness.editor.state.selection.head, harness.positionOf('abcdef', 4));
+      harness.view.input.updateFloatingCursor(RawFloatingCursorPoint(state: FloatingCursorDragState.Update, offset: origin + harness.offsetOf('ghijkl', offset: 2) - start));
+      await tester.pump();
+      expect(harness.editor.state.selection.head, harness.positionOf('ghijkl', 2));
+      harness.view.input.updateFloatingCursor(RawFloatingCursorPoint(state: FloatingCursorDragState.End));
+      await tester.pump();
+      expect(harness.editor.state.selection.head, harness.positionOf('ghijkl', 2));
+      await harness.typeText('x');
+      expect(harness.texts, ['abcdef', 'ghxijkl']);
+    });
+
     mobileTest('rebuilding the editor neither reattaches nor reshows the keyboard', (tester) async {
       final harness = await pumpPlain(tester, FotionTester.paragraphs(['one']));
       await harness.touchText('one', offset: 1);
