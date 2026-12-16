@@ -374,6 +374,16 @@ class StarterExtensions {
         }
         return Commands.exitCode(state, dispatch, view);
       },
+      'Tab': (state, dispatch, view) {
+        final selection = state.selection;
+        if (selection.resolvedFrom.parent.type.name != 'codeBlock' || !selection.resolvedFrom.sameParent(selection.resolvedTo)) return false;
+        if (dispatch != null) {
+          final text = state.doc.textBetween(selection.from, selection.to);
+          final indented = selection.empty ? '  ' : text.split('\n').map((line) => '  $line').join('\n');
+          dispatch(state.transaction.insertText(indented, selection.from, selection.to).scrollIntoView());
+        }
+        return true;
+      },
     },
   );
 
@@ -534,6 +544,21 @@ class StarterExtensions {
           return true;
         }
         return EditorRules.chained(editor, (chain) => chain.unsetDetails())(state, dispatch, view);
+      },
+      'Shift-Tab': (state, dispatch, view) {
+        final from = state.selection.resolvedFrom;
+        if (from.depth < 3 || from.node(-1).type.name != 'detailsContent') return false;
+        if (dispatch != null) {
+          final index = from.index(-1);
+          final start = from.posAtIndex(index, from.depth - 1);
+          final end = from.end(-1);
+          final after = from.after(-2);
+          final filler = index == 0 ? state.schema.nodeType('paragraph').create() : null;
+          final transaction = state.transaction.insert(after, from.node(-1).content.cut(start - from.start(-1))).replaceWith(start, end, filler ?? Fragment.empty);
+          final caret = after - (end - start) + (filler?.nodeSize ?? 0) + (from.pos - start);
+          dispatch(transaction.setSelection(TextSelection.create(transaction.doc, caret)).scrollIntoView());
+        }
+        return true;
       },
       'Enter': (state, dispatch, view) {
         final head = state.selection.resolvedHead;

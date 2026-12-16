@@ -12,6 +12,7 @@ class UiStorage {
   bool uploadEnabled = false;
   void Function(UploadKind kind, ({int from, int to})? range)? pickFiles;
   void Function()? openLink;
+  void Function()? openBlockMenu;
   int? Function()? popoverTarget;
   String? pendingUpload;
 
@@ -33,6 +34,12 @@ class UiStorage {
         final storage = UiStorage.of(editor);
         if (storage.openLink == null || state.selection.empty) return false;
         storage.openLink!();
+        return true;
+      },
+      'Mod-/': (state, dispatch, view) {
+        final storage = UiStorage.of(editor);
+        if (storage.openBlockMenu == null) return false;
+        storage.openBlockMenu!();
         return true;
       },
     },

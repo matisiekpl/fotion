@@ -426,6 +426,53 @@ void main() {
       expect(TestEditor.types(second).first, 'youtube');
     });
 
+    test('pastes markdown text as blocks', () {
+      final editor = TestEditor.create(content: TestEditor.paragraphs(['alpha', '']));
+      editor.chain().setTextSelection(editor.state.doc.content.size - 1).run();
+      expect(editor.handlePaste(const PasteEvent(text: '# Heading\n\n- one\n- two\n\n1. first\n\n> quote\n\ntext with **bold**')), isTrue);
+      expect(TestEditor.types(editor), ['paragraph', 'heading', 'bulletList', 'orderedList', 'blockquote', 'paragraph']);
+      expect(editor.state.doc.lastChild!.child(1).marks.map((mark) => mark.type.name), ['bold']);
+    });
+
+    test('pastes every table row as a paragraph with separated cells', () {
+      final editor = TestEditor.create(content: TestEditor.paragraphs(['']));
+      editor.chain().setTextSelection(1).run();
+      editor.handlePaste(const PasteEvent(html: '<p>before</p><table><tr><th>a</th><th>b</th></tr><tr><td>1</td><td>2</td></tr></table>'));
+      expect(TestEditor.textOf(editor).sublist(0, 3), ['before', 'a | b', '1 | 2']);
+    });
+
+    test('keeps pasted markdown literal in a code block and in the title', () {
+      final code = TestEditor.create(content: {
+        'type': 'doc',
+        'content': [
+          {
+            'type': 'codeBlock',
+            'content': [
+              {'type': 'text', 'text': 'code'},
+            ],
+          },
+        ],
+      });
+      TestEditor.placeCursor(code, 'code');
+      code.handlePaste(const PasteEvent(text: '# not a heading'));
+      expect(code.state.doc.firstChild!.textContent, 'code# not a heading');
+      final titled = TestEditor.create(withTitle: true, content: {
+        'type': 'doc',
+        'content': [
+          {
+            'type': 'heading',
+            'attrs': {'level': 1},
+            'content': [
+              {'type': 'text', 'text': 'Title'},
+            ],
+          },
+        ],
+      });
+      TestEditor.placeCursor(titled, 'Title');
+      titled.handlePaste(const PasteEvent(text: '- item'));
+      expect(titled.state.doc.firstChild!.textContent, 'Title- item');
+    });
+
     test('exits a code block on a triple Enter and inserts hard breaks with Shift-Enter', () {
       final editor = TestEditor.create(content: {
         'type': 'doc',
@@ -516,6 +563,200 @@ void main() {
       TestEditor.keyDown(editor, 'Backspace');
       expect(TestEditor.types(editor).sublist(0, 2), ['paragraph', 'paragraph']);
       expect(TestEditor.textOf(editor).sublist(0, 2), ['Summary', 'Body']);
+    });
+
+    test('moves a block and the blocks after it out of the toggle on Shift-Tab', () {
+      final editor = TestEditor.create(content: {
+        'type': 'doc',
+        'content': [
+          {
+            'type': 'details',
+            'content': [
+              {
+                'type': 'detailsSummary',
+                'content': [
+                  {'type': 'text', 'text': 'Summary'},
+                ],
+              },
+              {
+                'type': 'detailsContent',
+                'content': [TestEditor.paragraph('Body'), TestEditor.paragraph('More')],
+              },
+            ],
+          },
+        ],
+      });
+      TestEditor.placeCursor(editor, 'Body', 2);
+      expect(TestEditor.keyDown(editor, 'Tab', shift: true), isTrue);
+      expect(TestEditor.types(editor).sublist(0, 3), ['details', 'paragraph', 'paragraph']);
+      expect(editor.state.doc.firstChild!.textContent, 'Summary');
+      expect(TestEditor.textOf(editor).sublist(1, 3), ['Body', 'More']);
+      expect(editor.state.selection.resolvedFrom.parent.textContent, 'Body');
+      expect(editor.state.selection.resolvedFrom.parentOffset, 2);
+    });
+
+    test('pulls the text of the first list item into the block on Delete', () {
+      Map<String, Object?> listDocument(List<String> items) => {
+            'type': 'doc',
+            'content': [
+              TestEditor.paragraph('alpha'),
+              {
+                'type': 'bulletList',
+                'content': [
+                  for (final text in items)
+                    {
+                      'type': 'listItem',
+                      'content': [TestEditor.paragraph(text)],
+                    },
+                ],
+              },
+            ],
+          };
+      final editor = TestEditor.create(content: listDocument(['one', 'two']));
+      TestEditor.placeCursor(editor, 'alpha');
+      expect(TestEditor.keyDown(editor, 'Delete'), isTrue);
+      expect(editor.state.doc.child(0).textContent, 'alphaone');
+      expect(editor.state.doc.child(1).childCount, 1);
+      expect(editor.state.doc.child(1).textContent, 'two');
+      expect(editor.state.selection.from, 6);
+      final single = TestEditor.create(content: listDocument(['one']));
+      TestEditor.placeCursor(single, 'alpha');
+      TestEditor.keyDown(single, 'Delete');
+      expect(single.state.doc.child(0).textContent, 'alphaone');
+      expect(single.state.doc.child(1).type.name, 'paragraph');
+    });
+
+    test('replaces arrows, dashes and comparison signs while typing but not in code', () {
+      final editor = TestEditor.create(content: TestEditor.paragraphs(['']));
+      editor.chain().setTextSelection(1).run();
+      TestEditor.typeWithRules(editor, 'a -> b <- c -- d => e != f');
+      expect(editor.state.doc.firstChild!.textContent, 'a → b ← c — d ⇒ e ≠ f');
+      final divider = TestEditor.create(content: TestEditor.paragraphs(['']));
+      divider.chain().setTextSelection(1).run();
+      TestEditor.typeWithRules(divider, '---');
+      expect(divider.state.doc.firstChild!.type.name, 'horizontalRule');
+      final code = TestEditor.create(content: {
+        'type': 'doc',
+        'content': [
+          {'type': 'codeBlock'},
+        ],
+      });
+      code.chain().setTextSelection(1).run();
+      TestEditor.typeWithRules(code, 'a -> b');
+      expect(code.state.doc.firstChild!.textContent, 'a -> b');
+    });
+
+    test('turns a paragraph into a toggle with the text as its title', () {
+      final editor = TestEditor.create(content: TestEditor.paragraphs(['Plan', 'next']));
+      TestEditor.placeCursor(editor, 'Plan', 2);
+      expect(editor.chain().clearNodes().setDetails().run(), isTrue);
+      final toggle = editor.state.doc.firstChild!;
+      expect(toggle.type.name, 'details');
+      expect(toggle.firstChild!.textContent, 'Plan');
+      expect(toggle.lastChild!.childCount, 1);
+      expect(toggle.lastChild!.textContent, '');
+      expect(editor.state.selection.resolvedFrom.parent.type.name, 'detailsSummary');
+      expect(editor.state.selection.resolvedFrom.parentOffset, 4);
+    });
+
+    test('checks a to-do and toggles a toggle with Mod-Enter', () {
+      final task = TestEditor.create(content: {
+        'type': 'doc',
+        'content': [
+          {
+            'type': 'taskList',
+            'content': [
+              {
+                'type': 'taskItem',
+                'attrs': {'checked': false},
+                'content': [TestEditor.paragraph('task')],
+              },
+            ],
+          },
+        ],
+      });
+      TestEditor.placeCursor(task, 'task', 2);
+      expect(TestEditor.keyDown(task, 'Enter', ctrl: true), isTrue);
+      expect(task.state.doc.firstChild!.firstChild!.attrs['checked'], isTrue);
+      TestEditor.keyDown(task, 'Enter', ctrl: true);
+      expect(task.state.doc.firstChild!.firstChild!.attrs['checked'], isFalse);
+      expect(task.state.doc.textContent, 'task');
+      final toggle = TestEditor.create(content: {
+        'type': 'doc',
+        'content': [
+          {
+            'type': 'details',
+            'content': [
+              {
+                'type': 'detailsSummary',
+                'content': [
+                  {'type': 'text', 'text': 'Summary'},
+                ],
+              },
+              {
+                'type': 'detailsContent',
+                'content': [TestEditor.paragraph('Body')],
+              },
+            ],
+          },
+        ],
+      });
+      final toggled = <int>[];
+      toggle.toggleDetails = toggled.add;
+      TestEditor.placeCursor(toggle, 'Summary', 2);
+      expect(TestEditor.keyDown(toggle, 'Enter', ctrl: true), isTrue);
+      expect(toggled, [0]);
+    });
+
+    test('indents a code block with Tab', () {
+      final editor = TestEditor.create(content: {
+        'type': 'doc',
+        'content': [
+          {
+            'type': 'codeBlock',
+            'content': [
+              {'type': 'text', 'text': 'code'},
+            ],
+          },
+        ],
+      });
+      TestEditor.placeCursor(editor, 'code', 0);
+      expect(TestEditor.keyDown(editor, 'Tab'), isTrue);
+      expect(editor.state.doc.firstChild!.textContent, '  code');
+    });
+
+    test('converts a toggle summary to a paragraph, not a heading, in a document with a title', () {
+      final editor = TestEditor.create(withTitle: true, content: {
+        'type': 'doc',
+        'content': [
+          {
+            'type': 'heading',
+            'attrs': {'level': 1},
+            'content': [
+              {'type': 'text', 'text': 'Title'},
+            ],
+          },
+          {
+            'type': 'details',
+            'content': [
+              {
+                'type': 'detailsSummary',
+                'content': [
+                  {'type': 'text', 'text': 'Summary'},
+                ],
+              },
+              {
+                'type': 'detailsContent',
+                'content': [TestEditor.paragraph('Body')],
+              },
+            ],
+          },
+        ],
+      });
+      TestEditor.placeCursor(editor, 'Summary', 0);
+      TestEditor.keyDown(editor, 'Backspace');
+      expect(TestEditor.types(editor).sublist(0, 3), ['heading', 'paragraph', 'paragraph']);
+      expect(TestEditor.textOf(editor).sublist(1, 3), ['Summary', 'Body']);
     });
   });
 

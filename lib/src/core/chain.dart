@@ -7,6 +7,7 @@ import '../theme/colors.dart';
 import '../transform/transform.dart';
 import '../extensions/block_move.dart';
 import 'editor.dart';
+import 'origin.dart';
 
 class ParentNode {
   final Node node;
@@ -110,8 +111,7 @@ class CommandChain {
     final summary = details.node.child(0);
     final content = details.node.child(1);
     final from = details.position;
-    final defaultType = transaction.doc.resolve(from).parent.type.contentMatch.defaultType;
-    final merged = <Node>[if (defaultType != null) defaultType.create(null, summary.content), ...content.children];
+    final merged = <Node>[schema.nodeType('paragraph').create(null, summary.content), ...content.children];
     insertContentAt((from: from, to: from + details.node.nodeSize), merged);
     return setTextSelection(from + 1);
   }
@@ -312,12 +312,16 @@ class CommandChain {
     final slice = transaction.doc.slice(range.start, range.end);
     final contentType = schema.nodes['detailsContent'];
     if (contentType == null || contentType.contentMatch.matchFragment(slice.content) == null) return add(false);
+    final block = range.endIndex - range.startIndex == 1 ? range.parent.child(range.startIndex) : null;
+    final summaryType = schema.nodeType('detailsSummary');
+    final asTitle = block != null && block.isTextblock && block.content.size > 0 && summaryType.validContent(block.content);
     final details = schema.nodeType('details').create(null, [
-      schema.nodeType('detailsSummary').create(),
-      contentType.create(null, slice.content),
+      asTitle ? summaryType.create(null, block.content) : summaryType.create(),
+      asTitle ? contentType.create(null, [schema.nodeType('paragraph').create()]) : contentType.create(null, slice.content),
     ]);
     insertContentAt((from: range.start, to: range.end), details);
-    return setTextSelection(range.start + 2);
+    transaction.setMeta(EditorMeta.openToggle, true);
+    return setTextSelection(range.start + 2 + (asTitle ? block.content.size : 0));
   }
 
   CommandChain setHorizontalRule() {

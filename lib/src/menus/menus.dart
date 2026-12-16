@@ -123,6 +123,7 @@ class FotionMenusState extends State<FotionMenus> {
     subscriptions.add(editor.onTransaction.listen((event) => refresh()));
     subscriptions.add(editor.onFocusChange.listen((focused) => refresh()));
     UiStorage.of(editor).openLink = widget.bubbleMenu ? () => bubbleKey.currentState?.openLink() : null;
+    UiStorage.of(editor).openBlockMenu = openCurrentBlockMenu;
     WidgetsBinding.instance.addPostFrameCallback((duration) => attachView());
   }
 
@@ -143,7 +144,10 @@ class FotionMenusState extends State<FotionMenus> {
     subscriptions.clear();
     attachedView?.keyHandlers.remove(handleKey);
     attachedView = null;
-    if (!target.destroyed) UiStorage.of(target).openLink = null;
+    if (!target.destroyed) {
+      UiStorage.of(target).openLink = null;
+      UiStorage.of(target).openBlockMenu = null;
+    }
   }
 
   void refresh() {

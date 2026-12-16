@@ -91,6 +91,8 @@ class BlockIds {
       }
     }
     if (!transaction.docChanged) return null;
+    final selection = newState.selection;
+    if (selection is NodeSelection) transaction.setSelection(NodeSelection.create(transaction.doc, selection.from));
     return EditorMeta.inheritHistory(transaction, transactions);
   }
 

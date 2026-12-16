@@ -32,6 +32,7 @@ class EditorMeta {
   static const String pinned = 'fotion:pinned';
   static const String popover = 'fotion:popover';
   static const String selectBlock = 'fotion:selectBlock';
+  static const String openToggle = 'fotion:openToggle';
   static const String addToHistory = 'addToHistory';
   static const String preventUpdate = 'preventUpdate';
   static const String paste = 'paste';

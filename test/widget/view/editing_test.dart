@@ -208,6 +208,26 @@ void main() {
       expect(jsonEncode(harness.controller.getJson()), isNot(contains('"open"')));
       expect(harness.editor.isToggleOpen(harness.controller.nodes.findNodeById('b-22')!.position), isTrue);
     });
+
+    testWidgets('opens a toggle created from a paragraph', (tester) async {
+      final harness = await pumpEditor(tester, value: {
+        'type': 'doc',
+        'content': [
+          {
+            'type': 'paragraph',
+            'content': [
+              {'type': 'text', 'text': 'Body'},
+            ],
+          },
+        ],
+      });
+      harness.editor.chain().setTextSelection(2).setDetails().run();
+      await tester.pumpAndSettle();
+      final details = harness.editor.state.doc.firstChild!;
+      expect(details.type.name, 'details');
+      expect(harness.editor.isToggleOpen(0), isTrue);
+      expect(find.text('Body', findRichText: true), findsOneWidget);
+    });
   });
 
   group('read only', () {

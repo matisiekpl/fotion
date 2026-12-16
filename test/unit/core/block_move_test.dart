@@ -3,7 +3,9 @@ import 'package:fotion/src/collaboration/local_sync.dart';
 import 'package:fotion/src/api/nodes.dart';
 import 'package:fotion/src/blocks/definition.dart';
 import 'package:fotion/src/core/editor.dart';
+import 'package:fotion/src/core/origin.dart';
 import 'package:fotion/src/extensions/block_move.dart';
+import 'package:fotion/src/extensions/block_selection.dart';
 import 'package:fotion/src/state/state.dart';
 
 import 'helpers.dart';
@@ -154,6 +156,90 @@ void main() {
       TestEditor.placeCursor(editor, 'after');
       expect(TestEditor.keyDown(editor, 'd', ctrl: true), isTrue);
       expect(TestEditor.textOf(editor).where((text) => text == 'after').length, 2);
+    });
+
+    test('moves the whole toggle when its title is selected as a block', () {
+      final editor = TestEditor.create(content: {
+        'type': 'doc',
+        'content': [
+          {'type': 'details', 'content': [{'type': 'detailsSummary', 'content': [{'type': 'text', 'text': 'Title'}]}, {'type': 'detailsContent', 'content': [TestEditor.paragraph('body')]}]},
+          TestEditor.paragraph('after'),
+        ],
+      });
+      editor.dispatch(editor.state.transaction.setSelection(NodeSelection.create(editor.state.doc, 1)));
+      expect(editor.chain().moveBlockDown().run(), isTrue);
+      expect(editor.state.doc.firstChild!.textContent, 'after');
+      final selection = editor.state.selection;
+      expect(selection, isA<NodeSelection>());
+      expect((selection as NodeSelection).node.type.name, 'detailsSummary');
+    });
+
+    group('across lists', () {
+      List<String> shape(EditorCore editor) {
+        final result = <String>[];
+        editor.state.doc.forEach((node, offset, index) {
+          if (node.type.name == 'paragraph') {
+            result.add(node.textContent);
+          } else {
+            final texts = <String>[];
+            node.forEach((item, itemOffset, itemIndex) => texts.add(item.textContent));
+            result.add('${node.type.name}(${texts.join(',')})');
+          }
+        });
+        return result;
+      }
+
+      Map<String, Object?> listAround() => {
+            'type': 'doc',
+            'content': [
+              TestEditor.paragraph('p'),
+              {'type': 'bulletList', 'content': [item('a'), item('b')]},
+              TestEditor.paragraph('q'),
+            ],
+          };
+
+      test('moves a paragraph past list items one at a time', () {
+        final editor = TestEditor.create(content: listAround());
+        TestEditor.placeCursor(editor, 'p', 1);
+        expect(editor.chain().moveBlockDown().run(), isTrue);
+        expect(shape(editor), ['bulletList(a)', 'p', 'bulletList(b)', 'q']);
+        expect(editor.state.selection.resolvedFrom.parent.textContent, 'p');
+        expect(editor.state.selection.resolvedFrom.parentOffset, 1);
+        expect(editor.chain().moveBlockDown().run(), isTrue);
+        expect(shape(editor), ['bulletList(a,b)', 'p', 'q']);
+        expect(editor.chain().moveBlockUp().run(), isTrue);
+        expect(editor.chain().moveBlockUp().run(), isTrue);
+        expect(shape(editor), ['p', 'bulletList(a,b)', 'q']);
+      });
+
+      test('moves the first item out of the list and the last item below it', () {
+        final editor = TestEditor.create(content: listAround());
+        TestEditor.placeCursor(editor, 'a', 1);
+        expect(editor.chain().moveBlockUp().run(), isTrue);
+        expect(shape(editor), ['bulletList(a)', 'p', 'bulletList(b)', 'q']);
+        expect(editor.state.selection.resolvedFrom.parent.textContent, 'a');
+        TestEditor.placeCursor(editor, 'b', 1);
+        expect(editor.chain().moveBlockDown().run(), isTrue);
+        expect(shape(editor).sublist(0, 4), ['bulletList(a)', 'p', 'q', 'bulletList(b)']);
+        expect(editor.state.selection.resolvedFrom.parent.textContent, 'b');
+      });
+
+      test('moves with Mod-Shift-Arrow keys', () {
+        final editor = TestEditor.create(content: TestEditor.paragraphs(['a', 'b']));
+        TestEditor.placeCursor(editor, 'a', 1);
+        TestEditor.keyDown(editor, 'ArrowDown', ctrl: true, shift: true);
+        expect(TestEditor.textOf(editor).sublist(0, 2), ['b', 'a']);
+      });
+    });
+
+    test('moves the block selection to the copy after duplicating a selected block', () {
+      final editor = TestEditor.create(content: TestEditor.paragraphs(['a', 'b']));
+      editor.dispatch(editor.state.transaction.setSelection(NodeSelection.create(editor.state.doc, 0)).setMeta(EditorMeta.selectBlock, true));
+      expect(editor.chain().duplicateBlock().run(), isTrue);
+      expect(TestEditor.textOf(editor).sublist(0, 3), ['a', 'a', 'b']);
+      expect(editor.state.selection, isA<NodeSelection>());
+      expect(editor.state.selection.from, 3);
+      expect(BlockSelection.spansBlocks(editor.state), isTrue);
     });
 
     test('deletes the current block but never a fixed one', () {

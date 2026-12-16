@@ -246,6 +246,17 @@ void main() {
       expect(find.byKey(FotionKeys.blockMenu), findsNothing);
     });
 
+    demoTest('opens the block menu of the current block with Mod-/', (tester) async {
+      final demo = await pumpDemo(tester);
+      await demo.clickEndOf('Can we move');
+      await demo.modKey(LogicalKeyboardKey.slash);
+      await demo.settle();
+      expect(find.byKey(FotionKeys.blockMenu), findsOneWidget);
+      await demo.pressKey(LogicalKeyboardKey.escape);
+      await demo.settle();
+      expect(find.byKey(FotionKeys.blockMenu), findsNothing);
+    });
+
     demoTest('sets the callout background from the color submenu', (tester) async {
       final demo = await pumpDemo(tester);
       await demo.hoverBlock('Drag blocks');

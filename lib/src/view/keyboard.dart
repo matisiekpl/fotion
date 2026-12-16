@@ -298,7 +298,12 @@ class EditorKeyboard {
       target = hit?.position;
     } else {
       final edge = selection is pm.NodeSelection ? (direction < 0 ? selection.from : selection.to) : (head.depth > 0 ? (direction < 0 ? head.before() : head.after()) : head.pos);
-      final found = pm.Selection.findFrom(document.resolve(edge), direction);
+      var found = pm.Selection.findFrom(document.resolve(edge), direction);
+      while (found is pm.NodeSelection && found.node.type.name == 'horizontalRule') {
+        final next = pm.Selection.findFrom(document.resolve(direction < 0 ? found.from : found.to), direction);
+        if (next == null) break;
+        found = next;
+      }
       if (found == null) {
         target = direction < 0 ? head.start() : head.end();
       } else if (found is! pm.TextSelection) {

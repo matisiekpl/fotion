@@ -6,7 +6,9 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 
+import '../core/chain.dart';
 import '../core/editor.dart';
+import '../core/origin.dart';
 import '../extensions/block_move.dart';
 import '../extensions/block_selection.dart';
 import '../extensions/links.dart';
@@ -200,6 +202,7 @@ class EditorViewState extends State<EditorView> with TickerProviderStateMixin, W
   void attach(EditorCore target) {
     target.view = this;
     target.toggleVisibility = isToggleOpenAt;
+    target.toggleDetails = toggleDetails;
     UiStorage.of(target).pickFiles = pickFiles;
     subscriptions.add(target.onTransaction.listen(onTransaction));
     lastScroll = target.state.scrollToSelection;
@@ -212,6 +215,7 @@ class EditorViewState extends State<EditorView> with TickerProviderStateMixin, W
     subscriptions.clear();
     if (identical(target.view, this)) target.view = null;
     target.toggleVisibility = null;
+    target.toggleDetails = null;
   }
 
   @override
@@ -389,6 +393,10 @@ class EditorViewState extends State<EditorView> with TickerProviderStateMixin, W
       });
     }
     if (!keepGoal) goalColumn = null;
+    if (transaction.getMeta(EditorMeta.openToggle) == true) {
+      final details = ParentNode.closest(editor.state.selection.resolvedFrom, (node) => node.type.name == 'details');
+      if (details != null && !isToggleOpenAt(details.position)) toggleDetails(details.position);
+    }
     final ui = UiStorage.of(editor);
     final popover = ui.popoverPosition;
     if (popover != null && (popover >= editor.state.doc.content.size || editor.state.doc.nodeAt(popover) == null)) {

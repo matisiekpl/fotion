@@ -116,8 +116,13 @@ class KeyboardToolbarState extends State<KeyboardToolbar> {
 
   void insert(CommandItem item) {
     final editor = menu.editor;
-    final resolved = editor.state.selection.resolvedFrom;
-    if (!(resolved.parent.isTextblock && resolved.parent.content.size == 0)) {
+    final selection = editor.state.selection;
+    final resolved = selection.resolvedFrom;
+    if (selection is pm.NodeSelection || resolved.parent.type.name == 'detailsSummary') {
+      final position = selection is pm.NodeSelection ? selection.to : resolved.after() + 1;
+      final transaction = editor.state.transaction.insert(position, editor.state.schema.nodeType('paragraph').create());
+      editor.dispatch(transaction.setSelection(pm.TextSelection.create(transaction.doc, position + 1)));
+    } else if (!(resolved.parent.isTextblock && resolved.parent.content.size == 0)) {
       final end = resolved.end();
       final transaction = editor.state.transaction.split(end);
       editor.dispatch(transaction.setSelection(pm.TextSelection.create(transaction.doc, end + 2)));

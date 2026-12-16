@@ -131,6 +131,7 @@ class EditorCore implements EditorViewInterface {
   bool synced;
   EditorViewInterface? view;
   bool Function(int position)? toggleVisibility;
+  void Function(int position)? toggleDetails;
 
   final StreamController<TransactionEvent> transactionController = StreamController.broadcast(sync: true);
   final StreamController<Transaction> updateController = StreamController.broadcast(sync: true);

@@ -1,3 +1,5 @@
+import '../commands/commands.dart';
+import '../core/editor.dart';
 import '../core/extension.dart';
 import '../input/rules.dart';
 import '../model/model.dart';
@@ -54,5 +56,44 @@ class QuoteShortcut {
       final blockquote = editor.schema.nodes['blockquote'];
       return blockquote == null ? const [] : [EditorRules.wrapping(RegExp(r'^\s*"\s$'), blockquote)];
     },
+  );
+}
+
+class AutoReplace {
+  static final FotionExtension extension = FotionExtension(
+    name: 'autoReplace',
+    inputRules: (editor) => [
+      InputRule.text(RegExp(r'->$'), '→'),
+      InputRule.text(RegExp(r'<-$'), '←'),
+      InputRule.text(RegExp(r'--$'), '—'),
+      InputRule.text(RegExp(r'=>$'), '⇒'),
+      InputRule.text(RegExp(r'!=$'), '≠'),
+    ],
+  );
+}
+
+class ToggleShortcut {
+  static bool toggle(EditorCore editor, EditorState state, Dispatch? dispatch) {
+    final from = state.selection.resolvedFrom;
+    if (from.parent.type.name == 'detailsSummary') {
+      final toggleDetails = editor.toggleDetails;
+      if (toggleDetails == null) return false;
+      if (dispatch != null) toggleDetails(from.before(-1));
+      return true;
+    }
+    for (var depth = from.depth; depth > 0; depth--) {
+      final node = from.node(depth);
+      if (node.type.name == 'taskItem') {
+        if (dispatch != null) dispatch(state.transaction.setNodeMarkup(from.before(depth), null, {...node.attrs, 'checked': node.attrs['checked'] != true}));
+        return true;
+      }
+    }
+    return false;
+  }
+
+  static final FotionExtension extension = FotionExtension(
+    name: 'toggleShortcut',
+    priority: 200,
+    keyboardShortcuts: (editor) => {'Mod-Enter': (state, dispatch, view) => toggle(editor, state, dispatch)},
   );
 }

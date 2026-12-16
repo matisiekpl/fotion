@@ -110,7 +110,7 @@ void main() {
       expect(find.byKey(FotionKeys.gapCursor), findsOneWidget);
     });
 
-    testWidgets('arrows select atom blocks between text blocks', (tester) async {
+    testWidgets('arrows skip a divider between text blocks', (tester) async {
       final harness = await pumpEditor(tester, value: {
         'type': 'doc',
         'content': [
@@ -121,9 +121,10 @@ void main() {
       });
       await harness.tapText('above', offset: 5);
       await harness.pressKey(LogicalKeyboardKey.arrowDown);
-      expect(harness.editor.state.selection, isA<pm.NodeSelection>());
-      await harness.pressKey(LogicalKeyboardKey.arrowDown);
+      expect(harness.editor.state.selection, isA<pm.TextSelection>());
       expect(harness.editor.state.selection.resolvedHead.parent.textContent, 'below');
+      await harness.pressKey(LogicalKeyboardKey.arrowUp);
+      expect(harness.editor.state.selection.resolvedHead.parent.textContent, 'above');
     });
 
     testWidgets('shows the empty slash query hint', (tester) async {

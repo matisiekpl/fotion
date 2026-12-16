@@ -1,4 +1,8 @@
+import 'package:html/dom.dart' as dom;
+import 'package:html/parser.dart' as html_parser;
+
 import '../blocks/definition.dart';
+import '../commands/commands.dart';
 import '../core/decoration.dart';
 import '../core/editor.dart';
 import '../core/extension.dart';
@@ -237,13 +241,57 @@ class Behavior {
     return selectParagraph(editor) || selectBlocks(editor);
   }
 
+  static const Set<String> listTypes = {'bulletList', 'orderedList', 'taskList'};
+
+  static bool pullListItem(EditorState state, Dispatch? dispatch) {
+    final selection = state.selection;
+    final from = selection.resolvedFrom;
+    if (!selection.empty || !from.parent.isTextblock || from.parentOffset != from.parent.content.size) return false;
+    final after = from.after();
+    final list = state.doc.nodeAt(after);
+    final item = list?.firstChild;
+    if (list == null || !listTypes.contains(list.type.name) || item == null || item.childCount != 1 || !item.firstChild!.isTextblock) return false;
+    if (dispatch != null) {
+      final transaction = list.childCount == 1 ? state.transaction.delete(after, after + list.nodeSize) : state.transaction.delete(after + 1, after + 1 + item.nodeSize);
+      transaction.insert(from.pos, item.firstChild!.content);
+      dispatch(transaction.setSelection(TextSelection.create(transaction.doc, from.pos)).scrollIntoView());
+    }
+    return true;
+  }
+
+  static String flattenTables(String html) {
+    if (!html.toLowerCase().contains('<table')) return html;
+    final document = html_parser.parse(html);
+    for (final table in document.querySelectorAll('table')) {
+      table.replaceWith(dom.DocumentFragment()
+        ..nodes.addAll([
+          for (final row in table.querySelectorAll('tr'))
+            dom.Element.tag('p')..text = row.querySelectorAll('th, td').map((cell) => cell.text.trim()).join(' | '),
+        ]));
+    }
+    return document.body?.innerHtml ?? html;
+  }
+
+  static final RegExp markdownPattern = RegExp(r'^(#{1,6} |[-*+] |\d+[.)] |> |```)|\*\*[^*\n]+\*\*|\[[^\]\n]+\]\([^)\s]+\)', multiLine: true);
+
+  static bool pasteMarkdown(EditorCore editor, PasteEvent event, Slice slice) {
+    final resolved = editor.state.selection.resolvedFrom;
+    if (event.html.trim().isNotEmpty || !markdownPattern.hasMatch(event.text) || resolved.parent.type.spec.code || resolved.pos < titleSize(editor)) return false;
+    final document = editor.createDocument(event.text, ContentFormat.markdown);
+    if (document == null) return false;
+    editor.dispatch(editor.state.transaction.replaceSelection(Slice.maxOpen(document.content)).scrollIntoView().setMeta(EditorMeta.paste, true).setMeta(EditorMeta.uiEvent, 'paste'));
+    return true;
+  }
+
   static final PluginKey behaviorKey = PluginKey('fotionBehavior');
 
   static FotionExtension extension({required List<FotionBlock> blocks, List<String> lockedNodes = const [], bool withTitle = false, bool trailingParagraph = true}) {
     return FotionExtension(
       name: BehaviorStorage.name,
       storage: (editor) => BehaviorStorage(blocks: blocks, lockedNodes: lockedNodes, withTitle: withTitle, trailingParagraph: trailingParagraph),
-      keyboardShortcuts: (editor) => {'Mod-a': (state, dispatch, view) => selectAll(editor)},
+      keyboardShortcuts: (editor) => {'Mod-a': (state, dispatch, view) => selectAll(editor), 'Delete': (state, dispatch, view) => pullListItem(state, dispatch)},
+      handlePaste: pasteMarkdown,
+      transformPastedHtml: flattenTables,
       plugins: (editor) {
         final storage = BehaviorStorage.of(editor)!;
         final pinnedNames = storage.pinnedNames;

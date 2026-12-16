@@ -202,4 +202,89 @@ void main() {
       expect(AtomPosition.adjust(editor.state.doc, position: 1, inside: 0), 1);
     });
   });
+
+  group('block keyboard', () {
+    Map<String, Object?> item(String text) => {'type': 'listItem', 'content': [TestEditor.paragraph(text)]};
+    Map<String, Object?> listDocument() => {
+          'type': 'doc',
+          'content': [
+            {'type': 'heading', 'attrs': {'level': 1}, 'content': [{'type': 'text', 'text': 'Title'}]},
+            TestEditor.paragraph('alpha'),
+            {'type': 'bulletList', 'content': [item('one'), item('two')]},
+            TestEditor.paragraph('omega'),
+          ],
+        };
+    List<String> highlighted(EditorCore editor) => [for (final block in BlockSelection.selectedBlocks(editor.state)) block.node.textContent];
+
+    test('selects the current block on Escape and walks blocks and list items with the arrows', () {
+      final editor = TestEditor.create(withTitle: true, content: listDocument());
+      TestEditor.placeCursor(editor, 'alpha', 2);
+      expect(TestEditor.keyDown(editor, 'Escape'), isTrue);
+      expect(editor.state.selection, isA<NodeSelection>());
+      expect(highlighted(editor), ['alpha']);
+      TestEditor.keyDown(editor, 'ArrowDown');
+      expect(highlighted(editor), ['one']);
+      TestEditor.keyDown(editor, 'ArrowDown');
+      TestEditor.keyDown(editor, 'ArrowDown');
+      expect(highlighted(editor), ['omega']);
+      TestEditor.keyDown(editor, 'ArrowUp');
+      expect(highlighted(editor), ['two']);
+      TestEditor.keyDown(editor, 'ArrowUp');
+      TestEditor.keyDown(editor, 'ArrowUp');
+      TestEditor.keyDown(editor, 'ArrowUp');
+      expect(highlighted(editor), ['alpha']);
+    });
+
+    test('extends and shrinks the block selection with Shift and the arrows', () {
+      final editor = TestEditor.create(withTitle: true, content: listDocument());
+      TestEditor.placeCursor(editor, 'alpha', 2);
+      TestEditor.keyDown(editor, 'Escape');
+      TestEditor.keyDown(editor, 'ArrowDown', shift: true);
+      TestEditor.keyDown(editor, 'ArrowDown', shift: true);
+      expect(highlighted(editor), ['alpha', 'one', 'two']);
+      TestEditor.keyDown(editor, 'ArrowUp', shift: true);
+      expect(highlighted(editor), ['alpha', 'one']);
+      TestEditor.keyDown(editor, 'ArrowUp', shift: true);
+      expect(editor.state.selection, isA<NodeSelection>());
+      expect(highlighted(editor), ['alpha']);
+    });
+
+    test('returns to editing at the end of the block on Enter and ignores typing while selected', () {
+      final editor = TestEditor.create(withTitle: true, content: listDocument());
+      TestEditor.placeCursor(editor, 'one', 1);
+      TestEditor.keyDown(editor, 'Escape');
+      final selection = editor.state.selection;
+      expect(editor.handleTextInput(selection.from, selection.to, 'x'), isTrue);
+      expect(editor.state.doc.textContent, isNot(contains('x')));
+      TestEditor.keyDown(editor, 'Enter');
+      expect(editor.state.selection.empty, isTrue);
+      expect(editor.state.selection.resolvedFrom.parent.textContent, 'one');
+      expect(editor.state.selection.resolvedFrom.parentOffset, 3);
+    });
+
+    test('ignores typing and puts the caret at the end of the last block on Enter after selecting all blocks', () {
+      final editor = TestEditor.create(content: TestEditor.paragraphs(['a', 'b']));
+      Behavior.selectAll(editor);
+      Behavior.selectAll(editor);
+      expect(BlockSelection.spansBlocks(editor.state), isTrue);
+      final selection = editor.state.selection;
+      expect(editor.handleTextInput(selection.from, selection.to, 'x'), isTrue);
+      expect(TestEditor.textOf(editor).sublist(0, 2), ['a', 'b']);
+      TestEditor.keyDown(editor, 'Enter');
+      expect(TestEditor.textOf(editor).sublist(0, 2), ['a', 'b']);
+      expect(editor.state.selection.empty, isTrue);
+      expect(editor.state.selection.resolvedFrom.parent.textContent, 'b');
+      expect(editor.state.selection.resolvedFrom.parentOffset, 1);
+    });
+
+    test('keeps the title out of the block selection', () {
+      final editor = TestEditor.create(withTitle: true, content: listDocument());
+      TestEditor.placeCursor(editor, 'Title', 2);
+      expect(TestEditor.keyDown(editor, 'Escape'), isFalse);
+      TestEditor.placeCursor(editor, 'alpha', 2);
+      TestEditor.keyDown(editor, 'Escape');
+      TestEditor.keyDown(editor, 'ArrowUp');
+      expect(highlighted(editor), ['alpha']);
+    });
+  });
 }
