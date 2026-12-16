@@ -137,6 +137,7 @@ void main() {
     final demo = await pumpDemo(tester);
     await demo.tapText('Owner', offset: 2);
     await demo.modKey(LogicalKeyboardKey.keyA);
+    await demo.modKey(LogicalKeyboardKey.keyA);
     await demo.hoverBlock('Can we move');
     await demo.pressKey(LogicalKeyboardKey.backspace);
     expect(tester.takeException(), isNull);

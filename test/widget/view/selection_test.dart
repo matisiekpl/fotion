@@ -48,16 +48,15 @@ RenderBlockFrame frameOf(WidgetTester tester, String id) {
 
 void main() {
   group('mouse selection', () {
-    testWidgets('drag across blocks highlights whole blocks', (tester) async {
+    testWidgets('drag across blocks keeps a partial text selection', (tester) async {
       final harness = await pumpEditor(tester, value: mixed);
-      await harness.dragSelect('alpha', 'two');
+      await harness.dragSelect('alpha', 'two', toOffset: 2);
       final state = harness.editor.state;
-      expect(BlockSelection.spansBlocks(state), isTrue);
-      expect(harness.view.rootClasses, contains(BlockSelection.contentClass));
-      expect(BlockSelection.selectedBlocks(state).map((block) => block.node.type.name).toList(), ['paragraph', 'callout', 'listItem', 'listItem']);
-      expect(frameOf(tester, 'callout').highlight, FotionThemeData.light.blockSelection);
-      final insideId = state.doc.child(1).firstChild!.attrs['id'] as String;
-      expect(frameOf(tester, insideId).highlight, isNull);
+      expect(BlockSelection.spansBlocks(state), isFalse);
+      expect(harness.view.rootClasses, isNot(contains(BlockSelection.contentClass)));
+      expect(BlockSelection.selectedBlocks(state), isEmpty);
+      expect(frameOf(tester, 'callout').highlight, isNull);
+      expect([state.selection.from, state.selection.to], [harness.positionOf('alpha', 0), harness.positionOf('two', 2)]);
     });
 
     testWidgets('keeps a text selection inside one block', (tester) async {

@@ -204,17 +204,37 @@ class Behavior {
     return true;
   }
 
-  static bool selectAll(EditorCore editor) {
+  static int titleSize(EditorCore editor) {
     final storage = BehaviorStorage.of(editor);
-    final state = editor.state;
-    final document = state.doc;
-    final titleSize = document.firstChild?.nodeSize ?? 0;
-    if (storage == null || !storage.withTitle || titleSize == 0) return false;
-    if (state.selection.resolvedHead.pos < titleSize) return editor.chain().setTextSelection(1, titleSize - 1).run();
-    if (titleSize < document.content.size) {
-      editor.dispatch(state.transaction.setSelection(TextSelection.between(document.resolve(titleSize), document.resolve(document.content.size))));
+    return storage != null && storage.withTitle ? editor.state.doc.firstChild?.nodeSize ?? 0 : 0;
+  }
+
+  static bool canSelectParagraph(Selection selection) {
+    final from = selection.resolvedFrom;
+    return selection is TextSelection && from.sameParent(selection.resolvedTo) && from.parent.isTextblock && from.parent.content.size > 0;
+  }
+
+  static bool selectParagraph(EditorCore editor) {
+    final selection = editor.state.selection;
+    final from = selection.resolvedFrom;
+    if (!canSelectParagraph(selection) || (selection.from == from.start() && selection.to == from.end())) return false;
+    return editor.chain().setTextSelection(from.start(), from.end()).run();
+  }
+
+  static bool selectBlocks(EditorCore editor) {
+    final document = editor.state.doc;
+    final title = titleSize(editor);
+    if (title == 0) return editor.chain().selectAll().run();
+    if (title < document.content.size) {
+      editor.dispatch(editor.state.transaction.setSelection(TextSelection.between(document.resolve(title), document.resolve(document.content.size))).setMeta(EditorMeta.selectBlock, true));
     }
     return true;
+  }
+
+  static bool selectAll(EditorCore editor) {
+    final title = titleSize(editor);
+    if (title > 0 && editor.state.selection.resolvedHead.pos < title) return editor.chain().setTextSelection(1, title - 1).run();
+    return selectParagraph(editor) || selectBlocks(editor);
   }
 
   static final PluginKey behaviorKey = PluginKey('fotionBehavior');

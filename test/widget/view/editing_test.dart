@@ -150,9 +150,31 @@ void main() {
       expect(harness.texts, ['Retro', 'a', 'b']);
     });
 
+    testWidgets('selects the block text on the first press', (tester) async {
+      final harness = await pumpEditor(tester, widget: FotionEditor(value: titled('Weekly sync', ['alpha', 'beta']), withTitle: true, services: FotionTester.services));
+      await harness.tapText('alpha', offset: 2);
+      await harness.modKey(LogicalKeyboardKey.keyA);
+      final selection = harness.editor.state.selection;
+      expect(harness.editor.state.doc.textBetween(selection.from, selection.to), 'alpha');
+      expect(harness.view.rootClasses, isNot(contains(BlockSelection.contentClass)));
+      await harness.typeText('gamma');
+      expect(harness.texts, ['Weekly sync', 'gamma', 'beta']);
+    });
+
+    testWidgets('selects every block with the first press in an empty block', (tester) async {
+      final harness = await pumpEditor(tester, widget: FotionEditor(value: titled('Weekly sync', ['alpha', '']), withTitle: true, services: FotionTester.services));
+      await harness.focus();
+      harness.editor.chain().setTextSelection(harness.editor.state.doc.content.size - 1).run();
+      await tester.pump();
+      await harness.modKey(LogicalKeyboardKey.keyA);
+      expect(harness.view.rootClasses, contains(BlockSelection.contentClass));
+      expect(BlockSelection.selectedBlocks(harness.editor.state).map((block) => block.node.textContent).toList(), ['alpha', '']);
+    });
+
     testWidgets('selects the content blocks but not the title', (tester) async {
       final harness = await pumpEditor(tester, widget: FotionEditor(value: titled('Weekly sync', ['a', 'b']), withTitle: true, services: FotionTester.services));
       await harness.tapText('a', offset: 1);
+      await harness.modKey(LogicalKeyboardKey.keyA);
       await harness.modKey(LogicalKeyboardKey.keyA);
       expect(harness.view.rootClasses, contains(BlockSelection.contentClass));
       final selected = BlockSelection.selectedBlocks(harness.editor.state).map((block) => block.node.textContent).toList();

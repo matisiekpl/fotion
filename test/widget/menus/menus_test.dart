@@ -3,6 +3,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:fotion/fotion.dart';
+import 'package:fotion/src/extensions/block_selection.dart';
 import 'package:fotion/src/menus/date.dart';
 import 'package:fotion/src/menus/emoji.dart';
 import 'package:fotion/src/menus/floating.dart';
@@ -377,6 +378,32 @@ void main() {
       await harness.click(tester.getCenter(find.byKey(FotionKeys.toolbarButton('outdent'))), kind: PointerDeviceKind.touch);
       await tester.pump();
       expect(harness.editor.state.doc.firstChild!.childCount, 2);
+      await tester.pumpWidget(const SizedBox());
+    }, platform: TargetPlatform.android);
+
+    demoTest('selects the paragraph text or every block from the touch context menu', (tester) async {
+      final harness = await pumpEditor(tester, value: FotionTester.paragraphs(['hello brave world', 'second line']), surface: const Size(400, 800));
+      final point = harness.offsetOf('brave', offset: 2);
+      await tester.tapAt(point);
+      await tester.pump(const Duration(milliseconds: 50));
+      await tester.tapAt(point);
+      await tester.pump();
+      await tester.pump();
+      await harness.click(tester.getCenter(find.byKey(FotionKeys.contextAction('selectParagraph'))), kind: PointerDeviceKind.touch);
+      await tester.pump();
+      var selection = harness.editor.state.selection;
+      expect(harness.editor.state.doc.textBetween(selection.from, selection.to), 'hello brave world');
+      expect(BlockSelection.spansBlocks(harness.editor.state), isFalse);
+      await tester.tapAt(point);
+      await tester.pump(const Duration(milliseconds: 50));
+      await tester.tapAt(point);
+      await tester.pump();
+      await tester.pump();
+      await harness.click(tester.getCenter(find.byKey(FotionKeys.contextAction('selectAll'))), kind: PointerDeviceKind.touch);
+      await tester.pump();
+      selection = harness.editor.state.selection;
+      expect(selection.to - selection.from, harness.editor.state.doc.content.size);
+      expect(BlockSelection.spansBlocks(harness.editor.state), isTrue);
       await tester.pumpWidget(const SizedBox());
     }, platform: TargetPlatform.android);
 

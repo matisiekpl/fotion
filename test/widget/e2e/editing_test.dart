@@ -178,13 +178,36 @@ void main() {
       expect(demo.controller.nodes.findNodes('taskItem', (node) => node.textContent == 'Done already' && node.attrs['checked'] == true), hasLength(1));
     });
 
-    demoTest('highlights whole blocks when selecting across them', (tester) async {
+    demoTest('keeps a partial text selection when dragging across blocks', (tester) async {
       final demo = await pumpDemo(tester);
-      await demo.dragSelect('Type', 'Book a room');
+      await demo.dragSelect('Type', 'Book a room', toOffset: 4);
+      expect(demo.view.rootClasses, isNot(contains('votion-content--blocks-selected')));
+      expect(BlockSelectionProbe.selected(demo), isEmpty);
+      final selection = demo.editor.state.selection;
+      expect([selection.from, selection.to], [demo.positionOf('Type', 0), demo.positionOf('Book a room', 4)]);
+      expect(demo.editor.state.doc.textBetween(selection.from, selection.to, '|'), contains('Drag blocks with the handle'));
+    });
+
+    demoTest('selects the block text on the first Cmd+A and every block on the second', (tester) async {
+      final demo = await pumpDemo(tester);
+      await demo.clickEndOf('Can we move');
+      await demo.modKey(LogicalKeyboardKey.keyA);
+      expect(demo.view.rootClasses, isNot(contains('votion-content--blocks-selected')));
+      final selection = demo.editor.state.selection;
+      expect(demo.editor.state.doc.textBetween(selection.from, selection.to), 'Can we move the review to Tuesday?');
+      await demo.modKey(LogicalKeyboardKey.keyA);
       expect(demo.view.rootClasses, contains('votion-content--blocks-selected'));
-      final selected = BlockSelectionProbe.selected(demo);
-      expect(selected, contains('callout'));
-      expect(selected.length, greaterThanOrEqualTo(4));
+      expect(BlockSelectionProbe.positions(demo), isNot(contains(0)));
+      expect(BlockSelectionProbe.selected(demo).length, greaterThan(5));
+    });
+
+    demoTest('selects every block with Cmd+A in an empty block', (tester) async {
+      final demo = await pumpDemo(tester);
+      await demo.newLineAfter('Can we move');
+      await demo.modKey(LogicalKeyboardKey.keyA);
+      expect(demo.view.rootClasses, contains('votion-content--blocks-selected'));
+      expect(BlockSelectionProbe.positions(demo), isNot(contains(0)));
+      expect(BlockSelectionProbe.selected(demo).length, greaterThan(5));
     });
 
     for (final level in [1, 2, 3]) {
@@ -247,6 +270,7 @@ void main() {
       final demo = await pumpDemo(tester);
       await demo.clickEndOf('Can we move');
       await demo.modKey(LogicalKeyboardKey.keyA);
+      await demo.modKey(LogicalKeyboardKey.keyA);
       expect(demo.view.rootClasses, contains('votion-content--blocks-selected'));
       final paragraph = BlockSelectionProbe.frame(demo, demo.textBlockContaining('Type').position);
       final content = tester.getRect(find.byKey(FotionKeys.content));
@@ -260,6 +284,7 @@ void main() {
     demoTest('keeps the title when deleting everything selected in the content', (tester) async {
       final demo = await pumpDemo(tester);
       await demo.clickEndOf('Can we move');
+      await demo.modKey(LogicalKeyboardKey.keyA);
       await demo.modKey(LogicalKeyboardKey.keyA);
       await demo.pressKey(LogicalKeyboardKey.backspace);
       expect(demo.texts.first, 'Weekly sync');
@@ -296,6 +321,7 @@ void main() {
     demoTest('keeps equal gaps between selected blocks', (tester) async {
       final demo = await pumpDemo(tester);
       await demo.clickEndOf('Can we move');
+      await demo.modKey(LogicalKeyboardKey.keyA);
       await demo.modKey(LogicalKeyboardKey.keyA);
       final rects = [for (final position in BlockSelectionProbe.positions(demo)) BlockSelectionProbe.frame(demo, position)].skip(1).toList();
       final gaps = {for (var index = 1; index < rects.length; index++) (rects[index].top - rects[index - 1].bottom).round()};

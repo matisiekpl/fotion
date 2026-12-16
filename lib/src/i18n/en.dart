@@ -124,6 +124,7 @@ const Map<LabelKey, String> enLabels = {
   LabelKey.copy: 'Copy',
   LabelKey.cut: 'Cut',
   LabelKey.paste: 'Paste',
+  LabelKey.selectParagraph: 'Select paragraph',
   LabelKey.selectAll: 'Select all',
   LabelKey.indent: 'Indent',
   LabelKey.outdent: 'Outdent',

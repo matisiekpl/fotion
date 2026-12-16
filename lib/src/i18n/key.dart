@@ -122,6 +122,7 @@ enum LabelKey {
   copy,
   cut,
   paste,
+  selectParagraph,
   selectAll,
   indent,
   outdent,

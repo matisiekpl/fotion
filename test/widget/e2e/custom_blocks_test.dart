@@ -216,6 +216,7 @@ void main() {
       expect(BlockSelection.selectedBlocks(demo.editor.state).single.node.type.name, 'image');
       await demo.clickEndOf('Can we move');
       await demo.modKey(LogicalKeyboardKey.keyA);
+      await demo.modKey(LogicalKeyboardKey.keyA);
       expect(find.byKey(FotionKeys.selectionOverlay(id)), findsOneWidget);
     });
 

@@ -2,6 +2,7 @@ import 'package:flutter/scheduler.dart';
 import 'package:flutter/widgets.dart';
 
 import '../commands/registry.dart';
+import '../extensions/behavior.dart';
 import '../theme/colors.dart';
 import '../i18n/labels.dart';
 import '../state/state.dart' as pm;
@@ -440,11 +441,6 @@ class ContextMenu extends StatelessWidget {
     if (!keyboard.runKey('Backspace')) menu.editor.dispatch(menu.editor.state.transaction.deleteSelection());
   }
 
-  void selectAll() {
-    final handled = menu.editor.handleKeyDown(pm.EditorKeyEvent('a', metaKey: menu.apple, ctrlKey: !menu.apple));
-    if (!handled) menu.select(pm.AllSelection(menu.editor.state.doc));
-  }
-
   @override
   Widget build(BuildContext context) {
     final theme = FotionTheme.of(context);
@@ -459,7 +455,9 @@ class ContextMenu extends StatelessWidget {
           action('copy', labels[LabelKey.copy], keyboard.copy, theme),
           if (menu.editor.editable) action('cut', labels[LabelKey.cut], cut, theme),
           if (menu.editor.editable) action('paste', labels[LabelKey.paste], keyboard.paste, theme),
-          action('selectAll', labels[LabelKey.selectAll], selectAll, theme),
+          if (Behavior.canSelectParagraph(menu.editor.state.selection))
+            action('selectParagraph', labels[LabelKey.selectParagraph], () => Behavior.selectParagraph(menu.editor), theme),
+          action('selectAll', labels[LabelKey.selectAll], () => Behavior.selectBlocks(menu.editor), theme),
         ],
       ),
     );

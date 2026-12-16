@@ -21,8 +21,9 @@ class BlockSelection {
   static bool spansBlocks(EditorState state) {
     final selection = state.selection;
     if (selection.empty) return false;
-    if (selection is NodeSelection) return selection.node.isBlock && key.getState(state) == true;
-    return selection is AllSelection || !selection.resolvedFrom.sameParent(selection.resolvedTo);
+    if (selection is AllSelection) return true;
+    if (selection is NodeSelection && !selection.node.isBlock) return false;
+    return key.getState(state) == true;
   }
 
   static List<SelectedBlock> selectedBlocks(EditorState state) {

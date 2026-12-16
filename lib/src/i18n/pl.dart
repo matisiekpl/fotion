@@ -124,6 +124,7 @@ const Map<LabelKey, String> plLabels = {
   LabelKey.copy: 'Kopiuj',
   LabelKey.cut: 'Wytnij',
   LabelKey.paste: 'Wklej',
+  LabelKey.selectParagraph: 'Zaznacz akapit',
   LabelKey.selectAll: 'Zaznacz wszystko',
   LabelKey.indent: 'Zwiększ wcięcie',
   LabelKey.outdent: 'Zmniejsz wcięcie',
