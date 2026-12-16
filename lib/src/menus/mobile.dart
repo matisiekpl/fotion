@@ -440,6 +440,10 @@ class ContextMenu extends StatelessWidget {
     );
   }
 
+  void copy() {
+    if (menu.view.keyboard.copy()) menu.view.contextMenu.value = false;
+  }
+
   void cut() {
     final keyboard = menu.view.keyboard;
     if (!keyboard.copy()) return;
@@ -457,8 +461,8 @@ class ContextMenu extends StatelessWidget {
       padding: const EdgeInsets.symmetric(horizontal: 4),
       child: Wrap(
         children: [
-          action('copy', labels[LabelKey.copy], keyboard.copy, theme),
-          if (menu.editor.editable) action('cut', labels[LabelKey.cut], cut, theme),
+          if (!menu.editor.state.selection.empty) action('copy', labels[LabelKey.copy], copy, theme),
+          if (menu.editor.editable && !menu.editor.state.selection.empty) action('cut', labels[LabelKey.cut], cut, theme),
           if (menu.editor.editable) action('paste', labels[LabelKey.paste], keyboard.paste, theme),
           if (Behavior.canSelectParagraph(menu.editor.state.selection))
             action('selectParagraph', labels[LabelKey.selectParagraph], () => Behavior.selectParagraph(menu.editor), theme),

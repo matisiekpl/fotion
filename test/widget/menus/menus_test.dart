@@ -429,6 +429,13 @@ void main() {
       expect(find.byKey(FotionKeys.contextMenu), findsOneWidget);
       await harness.click(tester.getCenter(find.byKey(FotionKeys.contextAction('copy'))), kind: PointerDeviceKind.touch);
       expect(FotionTester.clipboard.text, 'brave');
+      await tester.pump();
+      expect(find.byKey(FotionKeys.contextMenu), findsNothing);
+      await tester.tapAt(point);
+      await tester.pump(const Duration(milliseconds: 50));
+      await tester.tapAt(point);
+      await tester.pump();
+      await tester.pump();
       await harness.click(tester.getCenter(find.byKey(FotionKeys.contextAction('selectAll'))), kind: PointerDeviceKind.touch);
       await tester.pump();
       expect(harness.editor.state.selection.to - harness.editor.state.selection.from, harness.editor.state.doc.content.size);

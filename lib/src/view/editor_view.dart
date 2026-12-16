@@ -256,6 +256,7 @@ class EditorViewState extends State<EditorView> with TickerProviderStateMixin, W
     keyboardPending.dispose();
     scrollActivity?.removeListener(scrollingChanged);
     scrolling.dispose();
+    contextMenu.dispose();
     overlay.dispose();
     hover.dispose();
     super.dispose();
@@ -297,6 +298,7 @@ class EditorViewState extends State<EditorView> with TickerProviderStateMixin, W
   Timer? pendingTimer;
   static const Duration keyboardWait = Duration(milliseconds: 300);
   final ValueNotifier<bool> scrolling = ValueNotifier(false);
+  final ValueNotifier<bool?> contextMenu = ValueNotifier(null);
   ValueListenable<bool>? scrollActivity;
 
   void scrollingChanged() {
@@ -393,6 +395,7 @@ class EditorViewState extends State<EditorView> with TickerProviderStateMixin, W
       });
     }
     if (!keepGoal) goalColumn = null;
+    if (transaction.docChanged || transaction.selectionSet) contextMenu.value = null;
     if (transaction.getMeta(EditorMeta.openToggle) == true) {
       final details = ParentNode.closest(editor.state.selection.resolvedFrom, (node) => node.type.name == 'details');
       if (details != null && !isToggleOpenAt(details.position)) toggleDetails(details.position);

@@ -323,7 +323,7 @@ class FotionMenusState extends State<FotionMenus> {
         ),
       );
     }
-    final touch = menu.mobile && view.touchSelection && selection is pm.TextSelection && !selection.empty && !anyPopover;
+    final touch = menu.mobile && view.touchSelection && selection is pm.TextSelection && (view.contextMenu.value ?? !selection.empty) && !anyPopover;
     final bubble = widget.bubbleMenu && BubbleRules.shows(menu) && (focused || bubbleKey.currentState?.panel != null);
     if (touch || bubble) {
       result.add(
@@ -487,7 +487,7 @@ class FotionMenusState extends State<FotionMenus> {
     final current = menu;
     if (current == null) return const SizedBox.shrink();
     return ListenableBuilder(
-      listenable: Listenable.merge([current.view.hover, current.view.accessoryExtent, current.view.keyboardInset, current.view.keyboardSuppressed, current.view.keyboardPending, current.view.scrolling]),
+      listenable: Listenable.merge([current.view.hover, current.view.accessoryExtent, current.view.keyboardInset, current.view.keyboardSuppressed, current.view.keyboardPending, current.view.scrolling, current.view.contextMenu]),
       builder: (context, child) {
         final handleWidget = handle(current, current.view.hover.value);
         final toolbar = widget.keyboardToolbar && current.mobile && current.editor.editable && current.view.focusNode.hasPrimaryFocus;

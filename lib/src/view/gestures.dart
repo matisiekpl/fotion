@@ -80,8 +80,20 @@ class EditorGestures {
     if (!isTouch(lastKind) || details.consecutiveTapCount > 1) select(details.globalPosition, details.consecutiveTapCount);
   }
 
+  bool insideSelection(Offset global) {
+    final selection = state.selection;
+    final hit = view.posAtCoords(global);
+    return selection is pm.TextSelection && !selection.empty && hit != null && hit.position >= selection.from && hit.position <= selection.to;
+  }
+
   void tapUp(TapDragUpDetails details) {
-    if (isTouch(details.kind) && details.consecutiveTapCount == 1) select(details.globalPosition, 1);
+    if (isTouch(details.kind) && details.consecutiveTapCount == 1) {
+      if (insideSelection(details.globalPosition)) {
+        view.contextMenu.value = true;
+        return;
+      }
+      select(details.globalPosition, 1);
+    }
     if (clickStopped) return;
     view.openLinkAt(details.globalPosition);
     final hit = view.posAtCoords(details.globalPosition);
@@ -188,7 +200,10 @@ class EditorGestures {
     if (hit == null) return;
     view.touchSelection = true;
     view.requestFocus();
-    if (view.editor.editable && view.grabAt(details.globalPosition) == null) select(details.globalPosition, 2);
+    if (view.editor.editable && view.grabAt(details.globalPosition) == null) {
+      select(details.globalPosition, 2);
+      view.contextMenu.value = true;
+    }
     view.widget.hooks.onLongPress?.call(FotionLongPress(details.globalPosition, hit.position, hit.inside));
   }
 

@@ -212,6 +212,52 @@ void main() {
       expect(selection.to - selection.from, harness.editor.state.doc.content.size);
     });
 
+    mobileTest('hides the context menu after copy and keeps the selection', (tester) async {
+      final harness = await pumpPlain(tester, FotionTester.paragraphs(['hello brave world']));
+      await harness.doubleTouch(harness.offsetOf('brave', offset: 2));
+      final selection = harness.editor.state.selection;
+      await harness.touchKey(FotionKeys.contextAction('copy'));
+      await tester.pump();
+      expect(FotionTester.clipboard.text, 'brave');
+      expect(find.byKey(FotionKeys.contextMenu), findsNothing);
+      expect(harness.editor.state.selection.eq(selection), isTrue);
+      await harness.doubleTouch(harness.offsetOf('world', offset: 2));
+      expect(find.byKey(FotionKeys.contextMenu), findsOneWidget);
+    });
+
+    mobileTest('a tap on the selection opens the keyboard and keeps the selection', (tester) async {
+      final harness = await pumpPlain(tester, FotionTester.paragraphs(['hello brave world']));
+      await harness.doubleTouch(harness.offsetOf('brave', offset: 2));
+      await harness.touchKey(FotionKeys.contextAction('copy'));
+      final selection = harness.editor.state.selection;
+      harness.view.focusNode.unfocus();
+      await tester.pump();
+      expect(tester.testTextInput.isVisible, isFalse);
+      await tester.tapAt(harness.offsetOf('brave', offset: 3));
+      await tester.pump(const Duration(milliseconds: 500));
+      expect(harness.view.focusNode.hasPrimaryFocus, isTrue);
+      expect(tester.testTextInput.isVisible, isTrue);
+      expect(harness.editor.state.selection.eq(selection), isTrue);
+      expect(find.byKey(FotionKeys.contextMenu), findsOneWidget);
+      await tester.tapAt(harness.offsetOf('world', offset: 3));
+      await tester.pump(const Duration(milliseconds: 500));
+      expect(harness.editor.state.selection.empty, isTrue);
+    });
+
+    mobileTest('long press in an empty block offers paste', (tester) async {
+      final harness = await pumpPlain(tester, FotionTester.paragraphs(['hello', '']));
+      FotionTester.clipboard = const FotionClipboardData(text: 'pasted');
+      await tester.longPressAt(harness.offsetOf('hello') + const Offset(0, 40));
+      await tester.pump();
+      expect(harness.editor.state.selection.empty, isTrue);
+      expect(find.byKey(FotionKeys.contextMenu), findsOneWidget);
+      expect(find.byKey(FotionKeys.contextAction('copy')), findsNothing);
+      await harness.touchKey(FotionKeys.contextAction('paste'));
+      await tester.pump();
+      expect(harness.texts, ['hello', 'pasted']);
+      expect(find.byKey(FotionKeys.contextMenu), findsNothing);
+    });
+
     mobileTest('a finger scroll does not change the selection', (tester) async {
       final harness = await pumpPlain(tester, FotionTester.paragraphs([for (var index = 0; index < 50; index++) 'line $index']));
       await harness.touchText('line 2', offset: 3);
