@@ -99,6 +99,7 @@ class DemoPageState extends State<DemoPage> {
                           ),
                           Expanded(
                             child: IndexedStack(
+                              sizing: StackFit.expand,
                               index: section.index,
                               children: [
                                 EditorPage(demo: demo),

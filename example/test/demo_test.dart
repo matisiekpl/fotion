@@ -209,6 +209,12 @@ void main() {
     await unmount(tester);
   });
 
+  testWidgets('fills the screen below the header with the editor page', (tester) async {
+    await pumpDemo(tester, size: const Size(390, 3000));
+    expect(tester.getBottomLeft(find.byKey(const ValueKey('main-section'))).dy, 3000);
+    await unmount(tester);
+  });
+
   testWidgets('lays out the sections without overflow on a 390 wide phone', (tester) async {
     final errors = <FlutterErrorDetails>[];
     final previous = FlutterError.onError;
