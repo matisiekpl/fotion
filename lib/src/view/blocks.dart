@@ -514,13 +514,14 @@ class BlockBuilder {
     final contentEnd = contentStart + node.content.size;
     final selection = state.selection;
     final placeholder = placeholders[position];
-    final showPlaceholder = placeholder != null && placeholder.visible(focused: editor.focused, selectionHead: selection.head);
+    final caretLine = placeholder != null && EditorViewState.touchPlatform && placeholder.kind == PlaceholderKind.paragraph && placeholder.inside(focused: editor.focused, selectionHead: selection.head);
+    final showPlaceholder = placeholder != null && !caretLine && placeholder.visible(focused: editor.focused, selectionHead: selection.head);
     final inline = [
       for (final decoration in decorations)
         if (decoration.kind == DecorationKind.inline && decoration.to >= contentStart && decoration.from <= contentEnd) decoration,
     ];
     final spans = InlineSpans(theme: theme, decorations: inline, atomBuilder: atom)
-        .build(node, contentStart, showPlaceholder ? style.copyWith(color: theme.placeholder, decoration: TextDecoration.none) : style, placeholder: showPlaceholder ? placeholder.text : null);
+        .build(node, contentStart, showPlaceholder ? style.copyWith(color: theme.placeholder, decoration: TextDecoration.none) : style, placeholder: showPlaceholder ? placeholder.textFor(focused: editor.focused, selectionHead: selection.head) : null);
     int? selectionStart;
     int? selectionEnd;
     if (!spansBlocks && selection is pm.TextSelection && !selection.empty && selection.to >= contentStart && selection.from <= contentEnd) {

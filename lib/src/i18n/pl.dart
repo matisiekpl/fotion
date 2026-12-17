@@ -1,10 +1,14 @@
 import 'key.dart';
 
 const Map<LabelKey, String> plLabels = {
-  LabelKey.placeholderParagraph: 'Pisz lub naciśnij \'/\', aby wybrać blok…',
+  LabelKey.placeholderParagraph: 'Naciśnij /, aby wstawić bloki',
   LabelKey.placeholderHeading: 'Nagłówek',
   LabelKey.placeholderTitle: 'Bez tytułu',
   LabelKey.placeholderToggle: 'Rozwijana lista',
+  LabelKey.placeholderEmptyToggle: 'Pusta lista rozwijana. Kliknij lub upuść bloki w środku.',
+  LabelKey.placeholderList: 'Lista',
+  LabelKey.placeholderTask: 'Wpisz @, aby przypisać osobę lub dodać termin',
+  LabelKey.placeholderQuote: 'Pusty cytat',
   LabelKey.placeholderCallout: 'Napisz coś…',
   LabelKey.slashPlaceholder: 'Wpisz, aby wyszukać',
   LabelKey.closeMenu: 'Zamknij menu',
@@ -124,6 +128,7 @@ const Map<LabelKey, String> plLabels = {
   LabelKey.copy: 'Kopiuj',
   LabelKey.cut: 'Wytnij',
   LabelKey.paste: 'Wklej',
+  LabelKey.select: 'Zaznacz',
   LabelKey.selectParagraph: 'Zaznacz akapit',
   LabelKey.selectAll: 'Zaznacz wszystko',
   LabelKey.indent: 'Zwiększ wcięcie',

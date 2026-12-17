@@ -1,10 +1,14 @@
 import 'key.dart';
 
 const Map<LabelKey, String> enLabels = {
-  LabelKey.placeholderParagraph: 'Write, or press \'/\' for commands…',
+  LabelKey.placeholderParagraph: 'Press / to insert blocks',
   LabelKey.placeholderHeading: 'Heading',
   LabelKey.placeholderTitle: 'Untitled',
   LabelKey.placeholderToggle: 'Toggle',
+  LabelKey.placeholderEmptyToggle: 'Empty toggle. Click or drop blocks inside.',
+  LabelKey.placeholderList: 'List',
+  LabelKey.placeholderTask: 'Type @ to assign or add a due date',
+  LabelKey.placeholderQuote: 'Empty quote',
   LabelKey.placeholderCallout: 'Write something…',
   LabelKey.slashPlaceholder: 'Type to search',
   LabelKey.closeMenu: 'Close menu',
@@ -124,6 +128,7 @@ const Map<LabelKey, String> enLabels = {
   LabelKey.copy: 'Copy',
   LabelKey.cut: 'Cut',
   LabelKey.paste: 'Paste',
+  LabelKey.select: 'Select',
   LabelKey.selectParagraph: 'Select paragraph',
   LabelKey.selectAll: 'Select all',
   LabelKey.indent: 'Indent',

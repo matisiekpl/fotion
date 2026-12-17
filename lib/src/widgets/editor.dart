@@ -312,7 +312,7 @@ class FotionEditorState extends State<FotionEditor> {
         upload: widget.upload,
         uploadLimits: widget.uploadLimits,
         onUploadError: (error) => widget.onUploadError?.call(error),
-        slashMenu: widget.slashMenu,
+        slashMenu: widget.slashMenu && !EditorViewState.touchPlatform,
         slashCommands: widget.slashCommands,
         transformSlashCommands: widget.transformSlashCommands,
         dateMentions: widget.dateMentions,

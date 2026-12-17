@@ -6,6 +6,7 @@ import 'package:fotion/src/core/editor.dart';
 import 'package:fotion/src/core/origin.dart';
 import 'package:fotion/src/extensions/block_move.dart';
 import 'package:fotion/src/extensions/block_selection.dart';
+import 'package:fotion/src/model/model.dart';
 import 'package:fotion/src/state/state.dart';
 
 import 'helpers.dart';
@@ -422,6 +423,43 @@ void main() {
       reconnect();
       left.destroy();
       right.destroy();
+    });
+  });
+
+  group('dropping a block on a list item', () {
+    Map<String, Object?> item(String text) => {
+          'type': 'listItem',
+          'content': [TestEditor.paragraph(text)],
+        };
+
+    EditorCore create() => TestEditor.create(content: {
+          'type': 'doc',
+          'content': [
+            TestEditor.paragraph('Owner'),
+            {
+              'type': 'bulletList',
+              'content': [item('Design'), item('Engineering')],
+            },
+          ],
+        });
+
+    bool drop(EditorCore editor, int position) {
+      final owner = editor.state.doc.child(0);
+      return editor.handleDrop(DropEvent(position: position, slice: Slice(Fragment.from(owner), 0, 0), moved: true, sourceFrom: 0, sourceTo: owner.nodeSize));
+    }
+
+    test('puts the block between the items and splits the list like Notion', () {
+      final editor = create();
+      TestEditor.placeCursor(editor, 'Design');
+      expect(drop(editor, editor.state.selection.head), isTrue);
+      expect(editor.state.doc.toString(), 'doc(bulletList(listItem(paragraph("Design"))), paragraph("Owner"), bulletList(listItem(paragraph("Engineering"))), paragraph)');
+    });
+
+    test('puts the block after the list when dropped on the last item', () {
+      final editor = create();
+      TestEditor.placeCursor(editor, 'Engineering');
+      expect(drop(editor, editor.state.selection.head), isTrue);
+      expect(editor.state.doc.toString(), 'doc(bulletList(listItem(paragraph("Design")), listItem(paragraph("Engineering"))), paragraph("Owner"), paragraph)');
     });
   });
 

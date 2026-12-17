@@ -7,7 +7,7 @@ import '../model/model.dart';
 import '../state/state.dart';
 import 'behavior.dart';
 
-enum PlaceholderKind { title, heading, paragraph, toggle }
+enum PlaceholderKind { title, heading, paragraph, toggle, list, task, quote }
 
 class PlaceholderOption {
   final String? text;
@@ -18,13 +18,18 @@ class PlaceholderOption {
 
   const PlaceholderOption({this.text, this.title, this.heading, this.paragraph, this.resolver});
 
-  String resolve(Node node, bool isTitle, FotionLabels labels) {
+  String resolve(Node node, bool isTitle, FotionLabels labels, [PlaceholderKind kind = PlaceholderKind.paragraph]) {
     if (resolver != null) return resolver!(node, isTitle);
     if (text != null && !isTitle && node.type.name == 'paragraph') return text!;
     if (isTitle) return title ?? labels[LabelKey.placeholderTitle];
-    if (node.type.name == 'heading') return heading ?? labels[LabelKey.placeholderHeading];
+    if (node.type.name == 'heading') return heading ?? '${labels[LabelKey.placeholderHeading]} ${node.attrs['level']}';
     if (node.type.name == 'detailsSummary') return labels[LabelKey.placeholderToggle];
-    return paragraph ?? labels[LabelKey.placeholderParagraph];
+    return switch (kind) {
+      PlaceholderKind.list => labels[LabelKey.placeholderList],
+      PlaceholderKind.task => labels[LabelKey.placeholderTask],
+      PlaceholderKind.quote => labels[LabelKey.placeholderQuote],
+      _ => paragraph ?? labels[LabelKey.placeholderParagraph],
+    };
   }
 }
 
@@ -34,14 +39,19 @@ class PlaceholderInfo {
   final String text;
   final PlaceholderKind kind;
   final bool alwaysVisible;
+  final String? away;
 
-  const PlaceholderInfo(this.position, this.node, this.text, this.kind, this.alwaysVisible);
+  const PlaceholderInfo(this.position, this.node, this.text, this.kind, this.alwaysVisible, {this.away});
+
+  bool inside({required bool focused, required int selectionHead}) => focused && selectionHead >= position && selectionHead <= position + node.nodeSize;
 
   bool visible({required bool focused, required int selectionHead}) {
-    if (kind == PlaceholderKind.title) return true;
+    if (kind == PlaceholderKind.title || away != null) return true;
     if (!focused) return alwaysVisible;
-    return selectionHead >= position && selectionHead <= position + node.nodeSize;
+    return inside(focused: focused, selectionHead: selectionHead);
   }
+
+  String textFor({required bool focused, required int selectionHead}) => away != null && !inside(focused: focused, selectionHead: selectionHead) ? away! : text;
 }
 
 class Placeholders {
@@ -62,9 +72,15 @@ class Placeholders {
               ? PlaceholderKind.heading
               : node.type.name == 'detailsSummary'
                   ? PlaceholderKind.toggle
-                  : PlaceholderKind.paragraph;
+                  : switch (index == 0 ? parent?.type.name : null) {
+                      'listItem' => PlaceholderKind.list,
+                      'taskItem' => PlaceholderKind.task,
+                      'blockquote' => PlaceholderKind.quote,
+                      _ => PlaceholderKind.paragraph,
+                    };
       final always = isTitle || inlineField || position == emptyParagraph;
-      result.add(PlaceholderInfo(position, node, option.resolve(node, isTitle, labels), kind, always));
+      final emptyToggle = parent?.type.name == 'detailsContent' && parent!.childCount == 1 && node.type.name == 'paragraph';
+      result.add(PlaceholderInfo(position, node, option.resolve(node, isTitle, labels, kind), kind, always, away: emptyToggle ? labels[LabelKey.placeholderEmptyToggle] : null));
       return false;
     });
     return result;

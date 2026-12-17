@@ -1,11 +1,14 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter/gestures.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:fotion/fotion.dart';
 import 'package:fotion/src/extensions/block_selection.dart';
+import 'package:fotion/src/menus/block.dart';
 import 'package:fotion/src/menus/mobile.dart';
 import 'package:fotion/src/menus/suggestions.dart';
+import 'package:fotion/src/model/model.dart';
 import 'package:fotion/src/state/state.dart' as pm;
 
 import '../support_demo.dart';
@@ -26,13 +29,6 @@ void main() {
 
     mobileTest('keeps menus and popovers inside the screen', (tester) async {
       final demo = await pumpPhone(tester);
-      await demo.touchText('Can we move', offset: 34);
-      await demo.pressKey(LogicalKeyboardKey.enter);
-      await demo.typeText('/');
-      await demo.settle();
-      expect(demo.inside(find.byKey(FotionKeys.slashMenu)), isTrue);
-      await demo.pressKey(LogicalKeyboardKey.escape);
-      await demo.settle();
       await demo.touch(tester.getCenter(find.byType(DemoPersonChip).first));
       expect(demo.inside(find.byKey(const ValueKey('person-popover'))), isTrue);
     });
@@ -45,8 +41,25 @@ void main() {
       await demo.typeText('@ada');
       await demo.settle(const Duration(milliseconds: 150));
       final menu = tester.getRect(find.byType(MentionMenuView));
-      expect(menu.bottom, lessThanOrEqualTo(phone.height - 300 - KeyboardToolbar.reservedHeight));
+      expect(menu.bottom, lessThanOrEqualTo(phone.height - 300));
       expect(menu.top, greaterThanOrEqualTo(0));
+    });
+
+    mobileTest('docks the mention list full width above the keyboard in place of the toolbar and keeps the caret line above it like Notion', (tester) async {
+      final demo = await pumpPhone(tester, viewInsets: const EdgeInsets.only(bottom: 300));
+      await demo.touchText('Can we move', offset: 34);
+      await demo.pressKey(LogicalKeyboardKey.enter);
+      await demo.typeText('@');
+      await demo.settle(const Duration(milliseconds: 150));
+      final menu = tester.getRect(find.byType(MentionMenuView));
+      expect(find.byKey(FotionKeys.mobileToolbar), findsNothing);
+      expect(menu.width, phone.width - KeyboardToolbar.margin * 2);
+      expect(menu.bottom, phone.height - 300 - KeyboardToolbar.margin);
+      expect(demo.view.coordsAtPos(demo.editor.state.selection.head)!.bottom, lessThanOrEqualTo(menu.top));
+      await demo.touchKey(FotionKeys.mentionItem('ada'));
+      expect(find.byType(MentionMenuView), findsNothing);
+      expect(find.byKey(FotionKeys.mobileToolbar), findsOneWidget);
+      expect(demo.view.accessoryExtent.value, KeyboardToolbar.reservedHeight);
     });
   });
 
@@ -104,15 +117,41 @@ void main() {
       expect(demo.controller.nodes.findNodes('horizontalRule'), isEmpty);
     });
 
-    mobileTest('a long press on text selects the word instead of opening the block menu', (tester) async {
+    mobileTest('a long press on text outside the caret block opens the block menu on iOS and selects the word on Android', (tester) async {
       final demo = await pumpPhone(tester);
       await tester.longPressAt(demo.offsetOf('Book a room', offset: 8));
       await demo.settle();
-      expect(find.byKey(FotionKeys.blockMenu), findsNothing);
       final selection = demo.editor.state.selection;
+      if (defaultTargetPlatform == TargetPlatform.iOS) {
+        expect(find.byKey(FotionKeys.blockMenu), findsOneWidget);
+        expect(find.byKey(FotionKeys.contextMenu), findsNothing);
+        await demo.touchKey(FotionKeys.blockAction('delete'));
+        expect(demo.controller.nodes.findNodes('taskItem', (node) => node.textContent == 'Book a room'), isEmpty);
+        return;
+      }
+      expect(find.byKey(FotionKeys.blockMenu), findsNothing);
       expect(demo.editor.state.doc.textBetween(selection.from, selection.to), 'room');
       expect(find.byKey(FotionKeys.contextMenu), findsOneWidget);
       expect(find.byKey(FotionKeys.bubbleMenu), findsNothing);
+    });
+
+    mobileTest('a long press in the caret block moves the caret and offers select on iOS', (tester) async {
+      final demo = await pumpPhone(tester);
+      await demo.touchText('Book a room', offset: 2);
+      await tester.longPressAt(demo.offsetOf('Book a room', offset: 8));
+      await demo.settle();
+      expect(find.byKey(FotionKeys.blockMenu), findsNothing);
+      expect(find.byKey(FotionKeys.contextMenu), findsOneWidget);
+      final selection = demo.editor.state.selection;
+      if (defaultTargetPlatform != TargetPlatform.iOS) {
+        expect(demo.editor.state.doc.textBetween(selection.from, selection.to), 'room');
+        return;
+      }
+      expect(selection.empty, isTrue);
+      expect(selection.head, demo.positionOf('Book a room', 8));
+      await demo.touchKey(FotionKeys.contextAction('select'));
+      final word = demo.editor.state.selection;
+      expect(demo.editor.state.doc.textBetween(word.from, word.to), 'room');
     });
 
     mobileTest('long press and drag on the gutter reorders list items and keeps ids', (tester) async {
@@ -124,6 +163,33 @@ void main() {
       final moved = demo.controller.nodes.findNodes('listItem', (node) => node.textContent == 'Design');
       expect(moved, hasLength(1));
       expect(moved.single.node.attrs['id'], design);
+    });
+
+    mobileTest('long press and drag on the text of a block outside the caret moves it on iOS and selects on Android', (tester) async {
+      final demo = await pumpPhone(tester);
+      await demo.longPressDrag(demo.offsetOf('Design', offset: 3), demo.offsetOf('Frontend', offset: 8) + const Offset(0, 14));
+      final list = demo.controller.nodes.findNodes('bulletList').first.node;
+      expect(list.child(0).textContent, startsWith(defaultTargetPlatform == TargetPlatform.iOS ? 'Engineering' : 'Design'));
+      expect(demo.controller.nodes.findNodes('listItem', (node) => node.textContent == 'Design'), hasLength(1));
+      expect(find.byKey(FotionKeys.blockMenu), findsNothing);
+    });
+
+    mobileTest('dropping a text block on the lower half of a list item puts it after the item and splits the list', (tester) async {
+      final demo = await pumpPhone(tester);
+      await demo.longPressDrag(demo.gutterOf('Owner'), demo.offsetOf('Design', offset: 3) + const Offset(0, 6));
+      final types = demo.topLevelTypes;
+      final start = types.indexOf('taskList');
+      expect(types.sublist(start, start + 4), ['taskList', 'bulletList', 'paragraph', 'bulletList']);
+      expect(demo.controller.nodes.findNodes('bulletList').first.node.textContent, 'Design');
+    });
+
+    mobileTest('dropping a text block on the upper half of the first list item puts it before the list', (tester) async {
+      final demo = await pumpPhone(tester);
+      await demo.longPressDrag(demo.gutterOf('Owner'), demo.offsetOf('Design', offset: 3) - const Offset(0, 6));
+      final types = demo.topLevelTypes;
+      final start = types.indexOf('taskList');
+      expect(types.sublist(start, start + 3), ['taskList', 'paragraph', 'bulletList']);
+      expect(demo.controller.nodes.findNodes('bulletList').first.node.textContent, startsWith('DesignEngineering'));
     });
 
     mobileTest('locked blocks cannot be moved or opened in the block menu', (tester) async {
@@ -149,13 +215,32 @@ void main() {
       expect(demo.toolbarVisible, isFalse);
     });
 
+    mobileTest('selecting text shows the format buttons and back keeps the selection with the main buttons', (tester) async {
+      final demo = await pumpPhone(tester);
+      await demo.touchText('Owner', offset: 2);
+      expect(find.byKey(FotionKeys.toolbarButton('bold')), findsNothing);
+      demo.editor.dispatch(demo.editor.state.transaction.setSelection(TextSelectionOf.word(demo, 'Owner')));
+      await demo.settle();
+      expect(find.byKey(FotionKeys.toolbarButton('bold')), findsOneWidget);
+      expect(find.byKey(FotionKeys.toolbarPanel), findsNothing);
+      expect(tester.testTextInput.isVisible, isTrue);
+      await demo.touchKey(FotionKeys.toolbarButton('back'));
+      expect(find.byKey(FotionKeys.toolbarButton('bold')), findsNothing);
+      expect(find.byKey(FotionKeys.toolbarButton('format')), findsOneWidget);
+      expect(demo.editor.state.selection.empty, isFalse);
+      demo.placeCursor('Owner', 1);
+      await demo.settle();
+      demo.editor.dispatch(demo.editor.state.transaction.setSelection(TextSelectionOf.word(demo, 'Owner')));
+      await demo.settle();
+      expect(find.byKey(FotionKeys.toolbarButton('bold')), findsOneWidget);
+    });
+
     mobileTest('applies marks, turn into, undo and redo as single steps', (tester) async {
       final demo = await pumpPhone(tester);
       await demo.touchText('Owner', offset: 2);
       for (final mark in ['bold', 'italic', 'underline', 'strike', 'code']) {
         demo.editor.dispatch(demo.editor.state.transaction.setSelection(TextSelectionOf.word(demo, 'Owner')));
         await demo.settle();
-        await demo.touchKey(FotionKeys.toolbarButton('format'));
         await demo.touchKey(FotionKeys.toolbarButton(mark));
         expect(MarkProbe.has(demo, 'Owner', mark), isTrue, reason: mark);
         await demo.touchKey(FotionKeys.toolbarButton('back'));
@@ -196,6 +281,31 @@ void main() {
       await demo.touchText('Engineering', offset: 3);
       await demo.touchKey(FotionKeys.toolbarButton('indent'));
       expect(demo.controller.nodes.findNodes('bulletList').first.node.childCount, 1);
+    });
+
+    mobileTest('shows outdent, indent and move buttons first in a list item like Notion', (tester) async {
+      final demo = await pumpPhone(tester);
+      await demo.touchText('Owner', offset: 2);
+      expect(find.byKey(FotionKeys.toolbarButton('indent')), findsNothing);
+      await demo.touchText('Engineering', offset: 3);
+      final buttons = [for (final name in ['outdent', 'indent', 'moveUp', 'moveDown', 'slash']) tester.getCenter(find.byKey(FotionKeys.toolbarButton(name))).dx];
+      expect(buttons, orderedEquals([...buttons]..sort()));
+      bool? enabled(String name) => tester.widget<Semantics>(find.ancestor(of: find.byKey(FotionKeys.toolbarButton(name)), matching: find.byType(Semantics)).first).properties.enabled;
+      expect(enabled('indent'), isTrue);
+      await demo.touchText('Design', offset: 3);
+      expect(enabled('indent'), isFalse);
+      expect(enabled('outdent'), isFalse);
+      await demo.touchText('Engineering', offset: 3);
+      await demo.touchKey(FotionKeys.toolbarButton('outdent'));
+      Node list() => demo.controller.nodes.findNodes('bulletList').first.node;
+      expect(list().childCount, 2);
+      await demo.touchText('Frontend', offset: 3);
+      await demo.touchKey(FotionKeys.toolbarButton('outdent'));
+      expect(list().childCount, 3);
+      await demo.touchKey(FotionKeys.toolbarButton('moveUp'));
+      expect(list().child(1).textContent, 'Frontend');
+      await demo.touchKey(FotionKeys.toolbarButton('indent'));
+      expect(list().childCount, 2);
     });
 
     mobileTest('sits above the keyboard and keeps the caret visible', (tester) async {
@@ -416,6 +526,40 @@ void main() {
       await demo.touchPanelItem(FotionKeys.insertItem('bulletList'));
       expect(demo.topLevelTypes, [...types.sublist(0, types.length - 1), 'bulletList', 'paragraph']);
       expect(demo.editor.isActive('bulletList'), isTrue);
+    });
+
+    mobileTest('the space kept free for the caret matches the open insert panel after the keyboard height changes', (tester) async {
+      KeyboardToolbarState.keyboardHeight = 150;
+      final demo = await pumpPhone(tester, viewInsets: const EdgeInsets.only(bottom: 150));
+      await demo.touchText('Owner', offset: 2);
+      await demo.touchKey(FotionKeys.toolbarButton('slash'));
+      await demo.settle();
+      final panel = tester.getRect(find.byKey(FotionKeys.toolbarPanel));
+      expect(demo.view.accessoryExtent.value, KeyboardToolbar.reservedHeight + panel.height);
+      KeyboardToolbarState.keyboardHeight = 300;
+    });
+
+    mobileTest('the touch menu of a selection lists cut, copy and paste in the iOS order', (tester) async {
+      final demo = await pumpPhone(tester);
+      await demo.doubleTouch(demo.offsetOf('Book a room', offset: 2));
+      final positions = [for (final name in ['cut', 'copy', 'paste']) tester.getCenter(find.byKey(FotionKeys.contextAction(name))).dx];
+      expect(positions, orderedEquals([...positions]..sort()));
+    });
+
+    mobileTest('coloring a to-do from the block menu selects only inside its text', (tester) async {
+      final demo = await pumpPhone(tester);
+      await tester.longPressAt(demo.gutterOf('Book a room'));
+      await demo.settle();
+      expect(find.byKey(FotionKeys.blockMenu), findsOneWidget);
+      await demo.touchKey(FotionKeys.blockAction('color'));
+      await demo.settle();
+      final menu = tester.state<BlockMenuState>(find.byType(BlockMenu));
+      final range = menu.textOf(menu.current!);
+      expect(menu.current!.node.type.name, 'taskItem');
+      expect(range.resolvedFrom.parent.inlineContent && range.resolvedTo.parent.inlineContent, isTrue);
+      await demo.touchKey(FotionKeys.colorOption('text', 'blue'));
+      final text = demo.controller.nodes.findNodes(null, (node) => node.isText && node.text == 'Book a room').single.node;
+      expect(text.marks.single.attrs['color'], 'blue');
     });
 
     mobileTest('format mode turns the block into another type and applies colors', (tester) async {

@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:math' as math;
 
+import 'package:flutter/rendering.dart';
 import 'package:flutter/scheduler.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
@@ -34,8 +35,9 @@ class FotionLongPress {
   final Offset globalPosition;
   final int position;
   final int inside;
+  final bool selectsText;
 
-  const FotionLongPress(this.globalPosition, this.position, this.inside);
+  const FotionLongPress(this.globalPosition, this.position, this.inside, {this.selectsText = true});
 }
 
 class FotionNodePopover {
@@ -255,6 +257,7 @@ class EditorViewState extends State<EditorView> with TickerProviderStateMixin, W
     keyboardTicker.dispose();
     keyboardPending.dispose();
     scrollActivity?.removeListener(scrollingChanged);
+    pagePosition?.removeListener(pagePulled);
     scrolling.dispose();
     contextMenu.dispose();
     overlay.dispose();
@@ -297,9 +300,17 @@ class EditorViewState extends State<EditorView> with TickerProviderStateMixin, W
   int keyboardStillFrames = 0;
   Timer? pendingTimer;
   static const Duration keyboardWait = Duration(milliseconds: 300);
+  static const double pullDistance = 24;
   final ValueNotifier<bool> scrolling = ValueNotifier(false);
   final ValueNotifier<bool?> contextMenu = ValueNotifier(null);
   ValueListenable<bool>? scrollActivity;
+  ScrollPosition? pagePosition;
+
+  void pagePulled() {
+    final position = pagePosition;
+    if (position == null || !touchPlatform || !focusNode.hasPrimaryFocus) return;
+    if (position.userScrollDirection == ScrollDirection.forward && position.pixels < position.minScrollExtent - pullDistance) focusNode.unfocus();
+  }
 
   void scrollingChanged() {
     if (SchedulerBinding.instance.schedulerPhase != SchedulerPhase.persistentCallbacks) {
@@ -551,7 +562,12 @@ class EditorViewState extends State<EditorView> with TickerProviderStateMixin, W
   void didChangeDependencies() {
     super.didChangeDependencies();
     SchedulerBinding.instance.addPostFrameCallback((duration) => measureKeyboard());
-    final activity = Scrollable.maybeOf(context)?.position.isScrollingNotifier;
+    final position = Scrollable.maybeOf(context)?.position;
+    if (position != pagePosition) {
+      pagePosition?.removeListener(pagePulled);
+      pagePosition = position?..addListener(pagePulled);
+    }
+    final activity = position?.isScrollingNotifier;
     if (activity != scrollActivity) {
       scrollActivity?.removeListener(scrollingChanged);
       scrollActivity = activity?..addListener(scrollingChanged);
@@ -597,7 +613,10 @@ class EditorViewState extends State<EditorView> with TickerProviderStateMixin, W
     }
     final position = AtomPosition.adjust(document, position: hit.position, inside: hit.inside, dragging: true, lowerHalf: lowerHalf);
     if (slice == null) return position;
-    return Structure.dropPoint(document, position, slice) ?? position;
+    return BlockMove.dropBeside(document, Structure.dropPoint(document, position, slice) ?? position, slice, (item) {
+      final line = registry.nodeRect(item + 1);
+      return line != null && global.dy > line.center.dy;
+    });
   }
 
   Rect? indicatorFor(int position) {

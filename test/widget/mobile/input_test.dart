@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter/gestures.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
@@ -42,7 +43,7 @@ void main() {
       expect(harness.inside(find.byKey(FotionKeys.contextMenu)), isTrue);
     });
 
-    mobileTest('dragging a handle across blocks keeps a text selection with both handles', (tester) async {
+    mobileTest('dragging a handle into the next block stops the selection at the end of its own block', (tester) async {
       final harness = await pumpPlain(tester, FotionTester.paragraphs(['hello brave world', 'second line']));
       await harness.doubleTouch(harness.offsetOf('brave', offset: 2));
       final handle = await tester.startGesture(tester.getCenter(find.byKey(FotionKeys.selectionHandleEnd)));
@@ -52,12 +53,23 @@ void main() {
       await tester.pump();
       final selection = harness.editor.state.selection;
       expect(selection, isA<pm.TextSelection>());
-      expect(harness.editor.state.doc.textBetween(selection.from, selection.to, ' '), 'brave world sec');
+      expect(harness.editor.state.doc.textBetween(selection.from, selection.to, ' '), 'brave world');
       expect(find.byKey(FotionKeys.selectionHandleStart), findsOneWidget);
       expect(find.byKey(FotionKeys.selectionHandleEnd), findsOneWidget);
       expect(harness.textBlockContaining('hello brave world').paintData.selectionStart, 6);
-      expect(harness.textBlockContaining('second line').paintData.selectionEnd, 3);
+      expect(harness.textBlockContaining('second line').paintData.selectionEnd, isNull);
       expect(find.byKey(FotionKeys.contextMenu), findsOneWidget);
+    });
+
+    mobileTest('dragging the start handle into the block above stops the selection at the start of its own block', (tester) async {
+      final harness = await pumpPlain(tester, FotionTester.paragraphs(['hello brave world', 'second line']));
+      await harness.doubleTouch(harness.offsetOf('second line', offset: 8));
+      final handle = await tester.startGesture(tester.getCenter(find.byKey(FotionKeys.selectionHandleStart)));
+      await handle.moveTo(harness.offsetOf('hello brave world', offset: 3));
+      await handle.up();
+      await tester.pump();
+      final selection = harness.editor.state.selection;
+      expect(harness.editor.state.doc.textBetween(selection.from, selection.to, ' '), 'second line');
     });
 
     mobileTest('backspace from the keyboard deletes a selection across blocks and joins them', (tester) async {
@@ -95,10 +107,7 @@ void main() {
         surface: phone,
       );
       await harness.doubleTouch(harness.offsetOf('tes ', offset: 1));
-      final handle = await tester.startGesture(tester.getCenter(find.byKey(FotionKeys.selectionHandleEnd)), kind: PointerDeviceKind.touch);
-      await handle.moveTo(harness.offsetOf('straty rzadko', offset: 13) + const Offset(0, 60));
-      await handle.up();
-      await tester.pump();
+      harness.editor.dispatch(harness.editor.state.transaction.setSelection(pm.TextSelection.create(harness.editor.state.doc, harness.positionOf('tes ', 0), harness.positionOf('straty rzadko', 13))));
       await tester.pump();
       await harness.deleteBackward();
       expect(harness.editor.state.doc.textContent, isNot(contains('rzadk')));
@@ -161,7 +170,7 @@ void main() {
       await tester.pump();
       expect(scroll.pixels, 100);
       expect(harness.view.focusNode.hasPrimaryFocus, isTrue);
-      expect(harness.editor.state.selection.to, harness.positionOf('line 11', 3));
+      expect(harness.editor.state.selection.to, harness.positionOf('line 8', 6));
     });
 
     mobileTest('the end handle of a selection ending at a soft wrap stays on the wrapped line', (tester) async {
@@ -267,6 +276,19 @@ void main() {
       expect(scrollable.position.pixels, greaterThan(0));
       expect(harness.editor.state.selection.eq(before), isTrue);
     });
+
+    mobileTest('pulling the page down past its top hides the keyboard like Notion while a scroll in the page keeps it', (tester) async {
+      final harness = await pumpPlain(tester, FotionTester.paragraphs([for (var index = 0; index < 50; index++) 'line $index']));
+      await harness.touchText('line 2', offset: 3);
+      await tester.dragFrom(harness.offsetOf('line 8'), const Offset(0, -300));
+      await tester.pump(const Duration(milliseconds: 500));
+      await tester.dragFrom(harness.offsetOf('line 12'), const Offset(0, 100));
+      await tester.pump(const Duration(milliseconds: 500));
+      expect(harness.view.focusNode.hasPrimaryFocus, isTrue);
+      await tester.dragFrom(harness.offsetOf('line 6'), const Offset(0, 600));
+      await tester.pump(const Duration(milliseconds: 500));
+      expect(harness.view.focusNode.hasPrimaryFocus, defaultTargetPlatform == TargetPlatform.iOS ? isFalse : isTrue);
+    });
   });
 
   group('IME deltas', () {
@@ -371,6 +393,22 @@ void main() {
       expect(harness.texts, ['onetwo']);
     });
 
+    mobileTest('starts the keyboard text of a block on a new line so the first letter is capitalized', (tester) async {
+      final harness = await pumpPlain(tester, FotionTester.paragraphs(['one', 'two']));
+      await harness.touchText('two', offset: 0);
+      harness.placeCursor('two', 0);
+      await tester.pump();
+      expect(harness.view.input.value.text, '\ntwo');
+      expect(harness.view.input.configuration.textCapitalization, TextCapitalization.sentences);
+    });
+
+    mobileTest('lets the keyboard turn double hyphens into dashes and straight quotes into curly ones', (tester) async {
+      final harness = await pumpPlain(tester, FotionTester.paragraphs(['one']));
+      await harness.touchText('one', offset: 3);
+      expect(harness.view.input.configuration.smartDashesType, SmartDashesType.enabled);
+      expect(harness.view.input.configuration.smartQuotesType, SmartQuotesType.enabled);
+    });
+
     mobileTest('backspace in an empty block removes it', (tester) async {
       final harness = await pumpPlain(tester, FotionTester.paragraphs(['one', '']));
       await harness.touchText('one', offset: 3);
@@ -410,14 +448,10 @@ void main() {
       });
     }
 
-    mobileTest('slash and mention menus open from typing and select by tap', (tester) async {
+    mobileTest('the mention menu opens from typing and selects by tap', (tester) async {
       final demo = await pumpPhone(tester);
       await demo.touchText('Can we move', offset: 34);
       await demo.pressKey(LogicalKeyboardKey.enter);
-      await demo.typeText('/quo');
-      await demo.settle();
-      await demo.touchKey(FotionKeys.command('quote'));
-      expect(demo.topLevelTypes, contains('blockquote'));
       await demo.typeText('@ada');
       await demo.settle(const Duration(milliseconds: 150));
       await demo.touchKey(FotionKeys.mentionItem('ada'));

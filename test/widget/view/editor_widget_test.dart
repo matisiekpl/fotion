@@ -7,7 +7,7 @@ import 'package:fotion/src/view/editor_view.dart';
 
 import '../support.dart';
 
-const String paragraphPlaceholder = 'Write, or press \'/\' for commands…';
+const String paragraphPlaceholder = 'Press / to insert blocks';
 
 Finder richText(String text) => find.text(text, findRichText: true);
 
@@ -192,7 +192,7 @@ void main() {
       final events = Events();
       final harness = await pumpEditor(tester, widget: events.editor(value: FotionTester.paragraphs(['']), theme: FotionThemeMode.dark, locale: FotionLocale.pl));
       expect(harness.state.rootClasses, contains('votion--dark'));
-      expect(richTextContaining('Pisz'), findsOneWidget);
+      expect(richTextContaining('Naciśnij'), findsOneWidget);
     });
 
     testWidgets('rebuilds when the locale changes and keeps the content', (tester) async {
@@ -236,7 +236,20 @@ void main() {
       harness.editor.dispatch(harness.editor.state.transaction.setSelection(pm.TextSelection.create(harness.editor.state.doc, 1)));
       await tester.pump();
       expect(richText(paragraphPlaceholder), findsOneWidget);
-    });
+    }, variant: TargetPlatformVariant.only(TargetPlatform.macOS));
+
+    testWidgets('hides the paragraph placeholder of the caret line on a phone', (tester) async {
+      final harness = await pumpEditor(tester, value: FotionTester.paragraphs(['', 'a']));
+      await harness.focus();
+      harness.editor.dispatch(harness.editor.state.transaction.setSelection(pm.TextSelection.create(harness.editor.state.doc, 1)));
+      await tester.pump();
+      expect(richText(paragraphPlaceholder), findsNothing);
+    }, variant: TargetPlatformVariant(const {TargetPlatform.iOS, TargetPlatform.android}));
+
+    testWidgets('shows the paragraph placeholder of an empty document without focus on a phone', (tester) async {
+      await pumpEditor(tester, value: FotionTester.paragraphs(['']));
+      expect(richText(paragraphPlaceholder), findsOneWidget);
+    }, variant: TargetPlatformVariant(const {TargetPlatform.iOS, TargetPlatform.android}));
 
     testWidgets('always shows the empty title', (tester) async {
       await pumpEditor(tester, widget: FotionEditor(value: titled('', ['text']), withTitle: true, services: FotionTester.services));

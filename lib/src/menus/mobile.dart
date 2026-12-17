@@ -3,6 +3,9 @@ import 'package:flutter/widgets.dart';
 
 import '../commands/registry.dart';
 import '../extensions/behavior.dart';
+import '../extensions/block_move.dart';
+import '../extensions/mention.dart';
+import '../suggestion/suggestion.dart';
 import '../theme/colors.dart';
 import '../i18n/labels.dart';
 import '../state/state.dart' as pm;
@@ -14,6 +17,7 @@ import '../view/keys.dart';
 import 'bubble.dart';
 import 'context.dart';
 import 'floating.dart';
+import 'suggestions.dart';
 
 enum ToolbarPanel { link }
 
@@ -27,6 +31,7 @@ class KeyboardToolbar extends StatefulWidget {
 
   static const double barHeight = 50;
   static const double margin = 8;
+  static const double mentionHeight = 300;
   static const double reservedHeight = EditorViewState.toolbarHeight;
 
   @override
@@ -39,10 +44,15 @@ class KeyboardToolbarState extends State<KeyboardToolbar> {
   final GlobalKey barKey = GlobalKey();
   ToolbarPanel? panel;
   ToolbarMode mode = ToolbarMode.main;
+  pm.Selection? keptSelection;
 
   MenuContext get menu => widget.menu;
 
   EditorViewState get view => menu.view;
+
+  double get panelHeight => keyboardHeight - MediaQuery.paddingOf(context).bottom > 200 ? keyboardHeight : 300;
+
+  double get reservedExtent => KeyboardToolbar.reservedHeight + (panelArea && view.keyboardSuppressed.value ? panelHeight : 0);
 
   bool get panelArea => mode == ToolbarMode.insert || mode == ToolbarMode.format || mode == ToolbarMode.color;
 
@@ -64,7 +74,7 @@ class KeyboardToolbarState extends State<KeyboardToolbar> {
 
   void suppressionChanged() {
     if (!view.keyboardSuppressed.value && panelArea && mounted) setState(() => mode = ToolbarMode.main);
-    view.accessoryExtent.value = KeyboardToolbar.reservedHeight + (panelArea && view.keyboardSuppressed.value ? keyboardHeight : 0);
+    view.accessoryExtent.value = reservedExtent;
   }
 
   void enter(ToolbarMode next) {
@@ -103,6 +113,14 @@ class KeyboardToolbarState extends State<KeyboardToolbar> {
       if (name == 'listItem' || name == 'taskItem') return name;
     }
     return null;
+  }
+
+  bool get nestedItem {
+    final resolved = menu.editor.state.selection.resolvedFrom;
+    for (var depth = resolved.depth; depth > 2; depth--) {
+      if (BlockMove.itemTypes.contains(resolved.node(depth).type.name)) return BlockMove.itemTypes.contains(resolved.node(depth - 2).type.name);
+    }
+    return false;
   }
 
   void indent(bool deeper) {
@@ -177,11 +195,22 @@ class KeyboardToolbarState extends State<KeyboardToolbar> {
     );
   }
 
+  bool get formatting {
+    final selection = menu.editor.state.selection;
+    return mode == ToolbarMode.main && selection is pm.TextSelection && !selection.empty && !(keptSelection?.eq(selection) ?? false);
+  }
+
   List<Widget> row() {
     final editor = menu.editor;
     final list = listItem != null;
-    return switch (mode) {
+    return switch (formatting ? ToolbarMode.format : mode) {
       ToolbarMode.main || ToolbarMode.insert => [
+        if (list) ...[
+          button('outdent', FotionIcons.outdent, () => indent(false), enabled: nestedItem, label: LabelKey.outdent),
+          button('indent', FotionIcons.indent, () => indent(true), enabled: editor.can().sinkListItem(listItem!).run(), label: LabelKey.indent),
+          button('moveUp', FotionIcons.arrowUp, () => editor.chain().focus().moveBlockUp().run(), label: LabelKey.moveUp),
+          button('moveDown', FotionIcons.arrowDown, () => editor.chain().focus().moveBlockDown().run(), label: LabelKey.moveDown),
+        ],
         button('slash', FotionIcons.plus, () => switchTo(ToolbarMode.insert), active: mode == ToolbarMode.insert, label: LabelKey.insertBlock),
         button('format', FotionIcons.text, () => enter(ToolbarMode.format), text: 'Aa', label: LabelKey.formatText),
         button(
@@ -199,7 +228,7 @@ class KeyboardToolbarState extends State<KeyboardToolbar> {
         button('redo', FotionIcons.redo, editor.redo, label: LabelKey.redo),
       ],
       ToolbarMode.format || ToolbarMode.color => [
-        button('back', FotionIcons.chevronsLeft, () => enter(ToolbarMode.main), label: LabelKey.back),
+        button('back', FotionIcons.chevronsLeft, () => formatting ? setState(() => keptSelection = editor.state.selection) : enter(ToolbarMode.main), label: LabelKey.back),
         button('color', FotionIcons.palette, () => enter(mode == ToolbarMode.color ? ToolbarMode.format : ToolbarMode.color), active: mode == ToolbarMode.color, text: 'A', label: LabelKey.color),
         button('bold', FotionIcons.bold, () => mark('bold'), active: editor.isActive('bold'), label: LabelKey.bold),
         button('italic', FotionIcons.italic, () => mark('italic'), active: editor.isActive('italic'), label: LabelKey.italic),
@@ -348,13 +377,30 @@ class KeyboardToolbarState extends State<KeyboardToolbar> {
     }
   }
 
+  Widget dockedMention(({SuggestionController<MentionItem> controller, MentionOptions? options}) mention) {
+    final extent = KeyboardToolbar.mentionHeight + KeyboardToolbar.margin * 2 + view.keyboardInset.value;
+    if (view.accessoryExtent.value != extent) SchedulerBinding.instance.addPostFrameCallback((duration) => view.accessoryExtent.value = extent);
+    return Padding(
+      padding: const EdgeInsets.all(KeyboardToolbar.margin),
+      child: SizedBox(
+        height: KeyboardToolbar.mentionHeight,
+        child: MentionMenuView(menu: menu, controller: mention.controller, options: mention.options, dockedHeight: KeyboardToolbar.mentionHeight),
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
+    final mention = Mentions.active(menu.editor);
+    if (mention != null) return dockedMention(mention);
+    final extent = reservedExtent;
+    if (view.accessoryExtent.value != extent) SchedulerBinding.instance.addPostFrameCallback((duration) => view.accessoryExtent.value = extent);
     final theme = FotionTheme.of(context);
     final inset = view.keyboardInset.value;
     if (inset > 120 && !view.keyboardSuppressed.value) keyboardHeight = inset;
     final bottomPadding = MediaQuery.paddingOf(context).bottom;
     final closing = panelArea;
+    if (menu.editor.state.selection.empty) keptSelection = null;
     return DecoratedBox(
       decoration: panelArea
           ? BoxDecoration(
@@ -407,7 +453,7 @@ class KeyboardToolbarState extends State<KeyboardToolbar> {
           if (panelArea)
             SizedBox(
               key: FotionKeys.toolbarPanel,
-              height: keyboardHeight - bottomPadding > 200 ? keyboardHeight : 300,
+              height: panelHeight,
               child: ListView(padding: EdgeInsets.fromLTRB(16, 0, 16, 16 + bottomPadding), children: panelContent()),
             ),
           if (panel == ToolbarPanel.link)
@@ -450,6 +496,11 @@ class ContextMenu extends StatelessWidget {
     if (!keyboard.runKey('Backspace')) menu.editor.dispatch(menu.editor.state.transaction.deleteSelection());
   }
 
+  void selectWord() {
+    final caret = menu.view.coordsAtPos(menu.editor.state.selection.head);
+    if (caret != null) menu.view.gestures.select(caret.center, 2);
+  }
+
   @override
   Widget build(BuildContext context) {
     final theme = FotionTheme.of(context);
@@ -461,9 +512,10 @@ class ContextMenu extends StatelessWidget {
       padding: const EdgeInsets.symmetric(horizontal: 4),
       child: Wrap(
         children: [
-          if (!menu.editor.state.selection.empty) action('copy', labels[LabelKey.copy], copy, theme),
           if (menu.editor.editable && !menu.editor.state.selection.empty) action('cut', labels[LabelKey.cut], cut, theme),
+          if (!menu.editor.state.selection.empty) action('copy', labels[LabelKey.copy], copy, theme),
           if (menu.editor.editable) action('paste', labels[LabelKey.paste], keyboard.paste, theme),
+          if (menu.editor.state.selection.empty && Behavior.canSelectParagraph(menu.editor.state.selection)) action('select', labels[LabelKey.select], selectWord, theme),
           if (Behavior.canSelectParagraph(menu.editor.state.selection))
             action('selectParagraph', labels[LabelKey.selectParagraph], () => Behavior.selectParagraph(menu.editor), theme),
           action('selectAll', labels[LabelKey.selectAll], () => Behavior.selectBlocks(menu.editor), theme),

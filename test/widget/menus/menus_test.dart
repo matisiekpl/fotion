@@ -346,9 +346,6 @@ void main() {
       expect(find.byKey(FotionKeys.mobileToolbar), findsOneWidget);
       harness.editor.dispatch(harness.editor.state.transaction.setSelection(pm.TextSelection.create(harness.editor.state.doc, 1, 6)));
       await tester.pump();
-      await harness.click(tester.getCenter(find.byKey(FotionKeys.toolbarButton('format'))), kind: PointerDeviceKind.touch);
-      await tester.pump();
-      await tester.pump();
       await harness.click(tester.getCenter(find.byKey(FotionKeys.toolbarButton('bold'))), kind: PointerDeviceKind.touch);
       await tester.pump();
       expect(harness.editor.state.doc.rangeHasMark(1, 6, harness.editor.schema.marks['bold']!), isTrue);
@@ -380,8 +377,6 @@ void main() {
         ],
       }, surface: const Size(400, 800));
       await harness.tapText('two', offset: 3, kind: PointerDeviceKind.touch);
-      await tester.pump();
-      await harness.click(tester.getCenter(find.byKey(FotionKeys.toolbarButton('blockActions'))), kind: PointerDeviceKind.touch);
       await tester.pump();
       await harness.click(tester.getCenter(find.byKey(FotionKeys.toolbarButton('indent'))), kind: PointerDeviceKind.touch);
       await tester.pump();
@@ -571,11 +566,12 @@ void main() {
     });
 
     demoTest('does not show tooltips on touch platforms', (tester) async {
-      final demo = await pumpDemo(tester);
-      await demo.newLineAfter('Can we move');
-      await demo.typeText('/');
-      await demo.settle();
-      final gesture = await demo.hover(tester.getCenter(find.byKey(FotionKeys.command('heading1'))));
+      await tester.pumpWidget(const Directionality(
+        textDirection: TextDirection.ltr,
+        child: Center(child: HoverTooltip(message: 'Heading 1', child: SizedBox(width: 100, height: 40))),
+      ));
+      final gesture = await tester.createGesture(kind: PointerDeviceKind.mouse);
+      await gesture.addPointer(location: tester.getCenter(find.byType(HoverTooltip)));
       await tester.pump(const Duration(milliseconds: 700));
       await tester.pump();
       expect(find.byKey(FotionKeys.tooltip), findsNothing);

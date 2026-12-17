@@ -137,7 +137,7 @@ void main() {
       await harness.typeText('h');
       await tester.pump();
       expect(find.byKey(FotionKeys.queryHint), findsNothing);
-    });
+    }, variant: TargetPlatformVariant.only(TargetPlatform.macOS));
 
     testWidgets('mirrors the block without a sentinel on desktop', (tester) async {
       await withPlatform(TargetPlatform.macOS, () async {

@@ -6,7 +6,6 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:fotion/fotion.dart';
 import 'package:fotion/src/menus/emoji.dart';
 import 'package:fotion/src/menus/input.dart';
-import 'package:fotion/src/menus/mobile.dart';
 import 'package:fotion/src/view/editor_view.dart';
 import 'package:fotion/src/view/overlay.dart';
 
@@ -139,37 +138,14 @@ void main() {
       expect(tester.getRect(find.byKey(const ValueKey('probe-popup'))).topLeft, offsetMoreOrLessEquals(caret.bottomLeft + const Offset(0, 4), epsilon: 0.5));
     });
 
-    mobileTest('the slash menu flips above the caret inside the safe area and the toolbar strip', (tester) async {
-      final demo = await pumpPhone(tester, viewInsets: const EdgeInsets.only(bottom: 300), padding: const EdgeInsets.only(top: 47));
-      await demo.touchText('Can we move', offset: 34);
-      await demo.pressKey(LogicalKeyboardKey.enter);
-      await demo.typeText('/');
-      await demo.settle();
-      final menu = tester.getRect(find.byKey(FotionKeys.slashMenu));
-      expect(menu.bottom, lessThanOrEqualTo(demo.view.coordsAtPos(demo.editor.state.selection.head)!.top));
-      expect(menu.top, greaterThanOrEqualTo(47 + 8));
-      expect(menu.bottom, lessThanOrEqualTo(phone.height - 300 - KeyboardToolbar.reservedHeight));
-    });
-
-    mobileTest('the slash menu opened near the top stops above the toolbar strip', (tester) async {
-      final demo = await pumpPhone(tester, viewInsets: const EdgeInsets.only(bottom: 300), padding: const EdgeInsets.only(top: 47));
-      await demo.touchText('Weekly sync', offset: 11);
-      await demo.pressKey(LogicalKeyboardKey.enter);
-      await demo.typeText('/');
-      await demo.settle();
-      final menu = tester.getRect(find.byKey(FotionKeys.slashMenu));
-      expect(menu.top, greaterThanOrEqualTo(demo.view.coordsAtPos(demo.editor.state.selection.head)!.bottom));
-      expect(menu.bottom, lessThanOrEqualTo(phone.height - 300 - KeyboardToolbar.reservedHeight));
-    });
-
-    mobileTest('the slash menu has no footer on touch', (tester) async {
+    mobileTest('typing a slash on a phone keeps it as text and opens no menu', (tester) async {
       final demo = await pumpPhone(tester);
       await demo.touchText('Can we move', offset: 34);
       await demo.pressKey(LogicalKeyboardKey.enter);
-      await demo.typeText('/');
+      await demo.typeText('/quo');
       await demo.settle();
-      expect(find.byKey(FotionKeys.slashMenu), findsOneWidget);
-      expect(find.byKey(FotionKeys.slashFooter), findsNothing);
+      expect(find.byKey(FotionKeys.slashMenu), findsNothing);
+      expect(demo.editor.state.selection.resolvedFrom.parent.textContent, '/quo');
     });
 
     demoTest('the slash menu shows its footer on desktop', (tester) async {

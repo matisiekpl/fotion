@@ -224,9 +224,13 @@ class FotionMenusState extends State<FotionMenus> {
   void longPress(FotionLongPress details) {
     final view = widget.view();
     if (view == null || !editor.editable) return;
-    final block = view.grabAt(details.globalPosition);
+    final grabbed = view.grabAt(details.globalPosition);
+    final resolved = editor.state.doc.resolve(details.position);
+    final locked = List.generate(resolved.depth + 1, resolved.node).any((node) => BlockMove.isFixed(editor, node));
+    final found = grabbed == null && !details.selectsText && !locked ? BlockMove.find(pm.TextSelection.create(editor.state.doc, details.position)) : null;
+    final block = grabbed != null ? BlockTarget(grabbed.position, grabbed.node) : found != null ? BlockTarget(found.position, found.node) : null;
     if (block == null || !BlockHandleRules.visible(menu!, block.node)) return;
-    openBlockMenu(BlockTarget(block.position, block.node), () => view.nodeRect(block.position), select: false);
+    openBlockMenu(block, () => view.nodeRect(block.position), select: false);
   }
 
   void openCurrentBlockMenu() {
@@ -308,18 +312,17 @@ class FotionMenusState extends State<FotionMenus> {
         ),
       );
     }
-    for (final extension in editor.extensions) {
-      if (!extension.name.startsWith(Mentions.prefix)) continue;
-      final controller = Mentions.controller(editor, extension.name.substring(Mentions.prefix.length));
-      final current = controller?.state;
-      if (!focused || controller == null || current == null || !current.active) continue;
+    final mention = focused ? Mentions.active(editor) : null;
+    final toolbar = widget.keyboardToolbar && menu.mobile && editor.editable && (focused || toolbarKey.currentState?.panel != null) && blockMenu == null && !view.keyboardPending.value;
+    final current = mention?.controller.state;
+    if (mention != null && current != null && !toolbar) {
       result.add(
         FloatingPortal(
-          key: ValueKey(extension.name),
+          key: const ValueKey('mention'),
           anchor: () => union(view.coordsAtPos(current.range.from), view.coordsAtPos(current.range.to)),
           placement: FloatingPlacement.bottomStart,
           offset: 6,
-          builder: (context) => MentionMenuView(menu: menu, controller: controller, options: extension.options['mention'] as MentionOptions?),
+          builder: (context) => MentionMenuView(menu: menu, controller: mention.controller, options: mention.options),
         ),
       );
     }
@@ -344,7 +347,7 @@ class FotionMenusState extends State<FotionMenus> {
         ),
       );
     }
-    if (widget.keyboardToolbar && menu.mobile && editor.editable && (focused || toolbarKey.currentState?.panel != null) && blockMenu == null && !view.keyboardPending.value) {
+    if (toolbar) {
       result.add(
         FloatingPortal(
           key: const ValueKey('toolbar'),

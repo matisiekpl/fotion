@@ -12,7 +12,7 @@ import 'editor_view.dart';
 
 class EditorTextInput with TextInputClient, DeltaTextInputClient {
   static const String objectReplacement = '￼';
-  static const String androidSentinel = '​';
+  static const String androidSentinel = '\n';
 
   final EditorViewState view;
   TextInputConnection? connection;

@@ -65,7 +65,7 @@ void main() {
     });
   }
 
-  mobileTest('the mention list opened from the insert panel stays above the panel', (tester) async {
+  mobileTest('the mention list opened from the insert panel replaces the panel and the toolbar', (tester) async {
     final demo = await pumpPhone(tester);
     await demo.touchText('Weekly sync', offset: 11);
     await demo.pressKey(LogicalKeyboardKey.enter);
@@ -73,7 +73,8 @@ void main() {
     await demo.touchKey(FotionKeys.toolbarButton('mention'));
     await demo.settle(const Duration(milliseconds: 150));
     expect(find.byKey(FotionKeys.toolbarPanel), findsNothing);
-    expect(tester.getRect(find.byKey(FotionKeys.mentionList)).bottom, lessThanOrEqualTo(tester.getRect(find.byKey(FotionKeys.mobileToolbar)).top));
+    expect(find.byKey(FotionKeys.mobileToolbar), findsNothing);
+    expect(demo.inside(find.byKey(FotionKeys.mentionList)), isTrue);
   });
 
   demoTest('collapsing a toggle hides a slash menu opened inside it', (tester) async {
@@ -115,6 +116,7 @@ void main() {
 
   mobileTest('opening the emoji sheet closes the touch context menu', (tester) async {
     final demo = await pumpPhone(tester);
+    await demo.touchText('Book a room', offset: 2);
     await tester.longPressAt(demo.offsetOf('Book a room', offset: 8));
     await demo.settle();
     expect(find.byKey(FotionKeys.contextMenu), findsOneWidget);

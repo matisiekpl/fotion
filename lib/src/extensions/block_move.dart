@@ -5,6 +5,7 @@ import '../core/extension.dart';
 import '../core/origin.dart';
 import '../model/model.dart';
 import '../state/state.dart';
+import '../transform/structure.dart';
 import 'behavior.dart';
 import 'block_selection.dart';
 import 'rules.dart';
@@ -229,6 +230,42 @@ class BlockMove {
     return true;
   }
 
+  static int dropBeside(Node document, int position, Slice slice, [bool Function(int item)? below]) {
+    final first = slice.content.firstChild;
+    if (first == null || itemTypes.contains(first.type.name)) return position;
+    final resolved = document.resolve(position);
+    for (var depth = resolved.depth; depth > 0; depth--) {
+      if (!itemTypes.contains(resolved.node(depth).type.name)) continue;
+      final after = below?.call(resolved.before(depth)) ?? resolved.index(depth) > 0;
+      return after ? resolved.after(depth) : resolved.before(depth);
+    }
+    return position;
+  }
+
+  static bool dropBetweenItems(EditorCore editor, DropEvent event) {
+    final slice = event.slice;
+    final first = slice?.content.firstChild;
+    if (!event.moved || slice == null || first == null || itemTypes.contains(first.type.name) || event.sourceFrom == null || event.sourceTo == null) return false;
+    final transaction = editor.state.transaction..deleteRange(event.sourceFrom!, event.sourceTo!);
+    final mapped = transaction.mapping.map(event.position);
+    final between = Behavior.listTypes.contains(transaction.doc.resolve(mapped).parent.type.name);
+    final position = between ? mapped : dropBeside(transaction.doc, Structure.dropPoint(transaction.doc, mapped, slice) ?? mapped, slice);
+    final resolved = transaction.doc.resolve(position);
+    if (!Behavior.listTypes.contains(resolved.parent.type.name)) return false;
+    var target = position;
+    if (resolved.index() == 0) {
+      target = resolved.before();
+    } else if (resolved.index() == resolved.parent.childCount) {
+      target = resolved.after();
+    } else {
+      transaction.split(position);
+      target = position + 1;
+    }
+    transaction.replaceRange(target, target, slice);
+    editor.dispatch(transaction.scrollIntoView().setMeta(EditorMeta.uiEvent, 'drop'));
+    return true;
+  }
+
   static bool duplicate(EditorCore editor, Transaction transaction) {
     final range = selectedRange(editor, transaction.selection);
     if (range != null) {
@@ -260,6 +297,7 @@ class BlockMove {
 
   static final FotionExtension extension = FotionExtension(
     name: 'blockMove',
+    handleDrop: dropBetweenItems,
     keyboardShortcuts: (editor) => {
       'Alt-Shift-ArrowUp': EditorRules.chained(editor, (chain) => chain.moveBlockUp()),
       'Alt-Shift-ArrowDown': EditorRules.chained(editor, (chain) => chain.moveBlockDown()),

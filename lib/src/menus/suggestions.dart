@@ -225,7 +225,9 @@ class MentionMenuView extends StatefulWidget {
   final SuggestionController<MentionItem> controller;
   final MentionOptions? options;
 
-  const MentionMenuView({super.key, required this.menu, required this.controller, this.options});
+  final double? dockedHeight;
+
+  const MentionMenuView({super.key, required this.menu, required this.controller, this.options, this.dockedHeight});
 
   @override
   MentionMenuViewState createState() => MentionMenuViewState();
@@ -293,8 +295,8 @@ class MentionMenuViewState extends State<MentionMenuView> {
       menu: widget.menu,
       groups: groups,
       loading: loading,
-      width: 300,
-      maximumHeight: 420,
+      width: widget.dockedHeight == null ? 300 : double.infinity,
+      maximumHeight: widget.dockedHeight ?? 420,
       onSelect: widget.controller.select,
       loadingText: options?.loadingText,
       emptyText: options?.emptyText?.call(widget.controller.query),

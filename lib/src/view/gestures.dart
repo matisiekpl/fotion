@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter/gestures.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
@@ -176,12 +177,13 @@ class EditorGestures {
 
   Offset? longPressOrigin;
   bool longPressDragging = false;
+  bool longPressSelectsText = false;
 
   void longPressMove(LongPressMoveUpdateDetails details) {
     final origin = longPressOrigin;
     if (origin == null || !view.editor.editable) return;
     if (!longPressDragging && details.offsetFromOrigin.distance > kTouchSlop) {
-      final block = view.grabAt(origin);
+      final block = view.grabAt(origin) ?? (longPressSelectsText ? null : view.blockAt(origin));
       longPressDragging = block != null && view.startBlockDrag(block.position);
       if (longPressDragging) view.widget.hooks.onBlockDragStart?.call();
     }
@@ -198,13 +200,19 @@ class EditorGestures {
     longPressOrigin = details.globalPosition;
     final hit = view.posAtCoords(details.globalPosition);
     if (hit == null) return;
+    final ios = defaultTargetPlatform == TargetPlatform.iOS;
+    final block = view.registry.textBlockAt(hit.position);
+    final head = state.selection.head;
+    final caretBlock = view.focusNode.hasPrimaryFocus && block != null && head >= block.contentStart && head <= block.contentEnd;
+    final selectsText = view.editor.editable && view.grabAt(details.globalPosition) == null && (!ios || caretBlock);
+    longPressSelectsText = selectsText;
     view.touchSelection = true;
-    view.requestFocus();
-    if (view.editor.editable && view.grabAt(details.globalPosition) == null) {
-      select(details.globalPosition, 2);
+    if (selectsText || !ios) view.requestFocus();
+    if (selectsText) {
+      select(details.globalPosition, ios ? 1 : 2);
       view.contextMenu.value = true;
     }
-    view.widget.hooks.onLongPress?.call(FotionLongPress(details.globalPosition, hit.position, hit.inside));
+    view.widget.hooks.onLongPress?.call(FotionLongPress(details.globalPosition, hit.position, hit.inside, selectsText: selectsText));
   }
 
   void moveHandle(bool start, Offset global) {
@@ -212,8 +220,9 @@ class EditorGestures {
     final selection = state.selection;
     if (hit == null || selection is! pm.TextSelection) return;
     final document = state.doc;
-    final fixed = start ? selection.to : selection.from;
-    if (start ? hit.position >= fixed : hit.position <= fixed) return;
-    dispatchSelection(pm.TextSelection.between(document.resolve(fixed), document.resolve(hit.position)));
+    final fixed = document.resolve(start ? selection.to : selection.from);
+    final position = hit.position.clamp(fixed.start(), fixed.end());
+    if (start ? position >= fixed.pos : position <= fixed.pos) return;
+    dispatchSelection(pm.TextSelection.between(fixed, document.resolve(position)));
   }
 }

@@ -365,9 +365,16 @@ class BlockMenuState extends State<BlockMenu> {
     close();
   }
 
+  pm.Selection textOf(BlockTarget target) {
+    final document = menu.editor.state.doc;
+    return pm.TextSelection.between(document.resolve(target.position + 1), document.resolve(target.position + target.node.nodeSize - 1));
+  }
+
   void setTextColor(ColorToken token) {
     final target = current;
-    if (target != null) menu.editor.chain().focus().setTextSelection(target.position + 1, target.position + target.node.nodeSize - 1).setTextColor(token).run();
+    if (target == null) return close();
+    final text = textOf(target);
+    menu.editor.chain().focus().setTextSelection(text.from, text.to).setTextColor(token).run();
     close();
   }
 
@@ -380,7 +387,8 @@ class BlockMenuState extends State<BlockMenu> {
           return true;
         }).run();
       } else {
-        menu.editor.chain().focus().setTextSelection(target.position + 1, target.position + target.node.nodeSize - 1).setHighlight(token).run();
+        final text = textOf(target);
+        menu.editor.chain().focus().setTextSelection(text.from, text.to).setHighlight(token).run();
       }
     }
     close();

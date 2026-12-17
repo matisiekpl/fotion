@@ -143,7 +143,7 @@ void main() {
         ],
       });
       final placeholders = Placeholders.of(editor);
-      expect(placeholders.single.text, contains('Pisz'));
+      expect(placeholders.single.text, contains('Naciśnij'));
       expect(placeholders.single.alwaysVisible, isTrue);
     });
 
@@ -171,11 +171,69 @@ void main() {
       );
       final placeholders = Placeholders.of(editor);
       expect(placeholders.map((placeholder) => placeholder.kind), [PlaceholderKind.title, PlaceholderKind.heading, PlaceholderKind.toggle, PlaceholderKind.paragraph]);
-      expect(placeholders.map((placeholder) => placeholder.text).take(3), ['Untitled', 'Heading', 'Toggle']);
+      expect(placeholders.map((placeholder) => placeholder.text).take(3), ['Untitled', 'Heading 2', 'Toggle']);
       expect(placeholders.first.alwaysVisible, isTrue);
       expect(placeholders[1].visible(focused: false, selectionHead: 0), isFalse);
       expect(placeholders[1].visible(focused: true, selectionHead: 0), isFalse);
       expect(placeholders[1].visible(focused: true, selectionHead: 3), isTrue);
+    });
+
+    test('shows the empty toggle hint in an open toggle until the caret enters it', () {
+      final editor = TestEditor.create(content: {
+        'type': 'doc',
+        'content': [
+          {
+            'type': 'details',
+            'content': [
+              {'type': 'detailsSummary', 'content': [{'type': 'text', 'text': 'child'}]},
+              {'type': 'detailsContent', 'content': [{'type': 'paragraph'}]},
+            ],
+          },
+        ],
+      });
+      final hint = Placeholders.of(editor).first;
+      expect(hint.visible(focused: false, selectionHead: 0), isTrue);
+      expect(hint.textFor(focused: false, selectionHead: 0), 'Empty toggle. Click or drop blocks inside.');
+      expect(hint.textFor(focused: true, selectionHead: 2), 'Empty toggle. Click or drop blocks inside.');
+      expect(hint.textFor(focused: true, selectionHead: hint.position + 1), 'Press / to insert blocks');
+    });
+
+    test('names empty list, to-do and quote lines and numbers headings like Notion', () {
+      final editor = TestEditor.create(content: {
+        'type': 'doc',
+        'content': [
+          TestEditor.paragraph('x'),
+          {'type': 'heading', 'attrs': {'level': 2}},
+          {'type': 'heading', 'attrs': {'level': 3}},
+          {
+            'type': 'bulletList',
+            'content': [
+              {'type': 'listItem', 'content': [{'type': 'paragraph'}]},
+              {
+                'type': 'listItem',
+                'content': [TestEditor.paragraph('item'), {'type': 'paragraph'}],
+              },
+            ],
+          },
+          {
+            'type': 'orderedList',
+            'content': [
+              {'type': 'listItem', 'content': [{'type': 'paragraph'}]},
+            ],
+          },
+          {
+            'type': 'taskList',
+            'content': [
+              {'type': 'taskItem', 'attrs': {'checked': false}, 'content': [{'type': 'paragraph'}]},
+            ],
+          },
+          {'type': 'blockquote', 'content': [{'type': 'paragraph'}]},
+          {'type': 'paragraph'},
+        ],
+      });
+      final placeholders = Placeholders.of(editor);
+      expect(placeholders.map((placeholder) => placeholder.text), ['Heading 2', 'Heading 3', 'List', 'Press / to insert blocks', 'List', 'Type @ to assign or add a due date', 'Empty quote', 'Press / to insert blocks']);
+      expect(placeholders.map((placeholder) => placeholder.kind).skip(2), [PlaceholderKind.list, PlaceholderKind.paragraph, PlaceholderKind.list, PlaceholderKind.task, PlaceholderKind.quote, PlaceholderKind.paragraph]);
     });
 
     test('shows one placeholder at a time', () {

@@ -101,6 +101,15 @@ class Mentions {
     return editor.storageOf<SuggestionController<MentionItem>>('$prefix$name');
   }
 
+  static ({SuggestionController<MentionItem> controller, MentionOptions? options})? active(EditorCore editor) {
+    for (final extension in editor.extensions) {
+      if (!extension.name.startsWith(prefix)) continue;
+      final controller = Mentions.controller(editor, extension.name.substring(prefix.length));
+      if (controller != null && controller.state.active) return (controller: controller, options: extension.options['mention'] as MentionOptions?);
+    }
+    return null;
+  }
+
   static SuggestionMatch? matchTypedText(ResolvedPos position) {
     final before = position.nodeBefore;
     final query = (before != null && before.isText ? before.text! : '').trimLeft();

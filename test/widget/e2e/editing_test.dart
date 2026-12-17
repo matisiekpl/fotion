@@ -295,7 +295,7 @@ void main() {
     demoTest('shows the placeholder of an empty document without focus', (tester) async {
       final demoState = DemoState();
       await pumpEditor(tester, widget: DemoHarness.build(demoState, value: {'type': 'doc', 'content': [{'type': 'paragraph'}]}, withTitle: false));
-      expect(find.textContaining('Write', findRichText: true), findsOneWidget);
+      expect(find.textContaining('Press / to insert blocks', findRichText: true), findsOneWidget);
     });
 
     demoTest('starts a document without a title with any block', (tester) async {
