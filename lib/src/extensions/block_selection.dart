@@ -1,3 +1,4 @@
+import '../commands/commands.dart';
 import '../core/decoration.dart';
 import '../core/editor.dart';
 import '../core/extension.dart';
@@ -33,7 +34,7 @@ class BlockSelection {
     final result = <SelectedBlock>[];
     final selection = state.selection;
     state.doc.nodesBetween(selection.from, selection.to, (node, position, parent, index) {
-      if (!node.isBlock || containers.contains(node.type.name)) return true;
+      if (!node.isBlock || containers.contains(node.type.name) || (node.firstChild?.isBlock == true && selection.from >= position + 1 + node.firstChild!.nodeSize)) return true;
       if (!node.type.spec.selectable) return false;
       result.add(SelectedBlock(node, position));
       return false;
@@ -92,20 +93,37 @@ class BlockSelection {
     return true;
   }
 
+  static bool collapseSelection(EditorCore editor) {
+    final state = editor.state;
+    final selection = state.selection;
+    if (!spansBlocks(state)) return false;
+    final head = selection is NodeSelection ? null : BlockMove.find(Selection.near(state.doc.resolve(selection.head), selection.anchor < selection.head ? -1 : 1));
+    return head == null ? true : selectBlocks(editor, head, head);
+  }
+
   static bool moveSelection(EditorCore editor, int direction, bool extend) {
     final state = editor.state;
     final selection = state.selection;
-    if (!spansBlocks(state) || (!extend && selection is! NodeSelection)) return false;
+    if (!spansBlocks(state)) return false;
     final forward = selection.anchor < selection.head;
     final anchor = selection is NodeSelection ? BlockMove.find(selection) : BlockMove.find(Selection.near(state.doc.resolve(selection.anchor), forward ? 1 : -1));
-    final head = selection is NodeSelection ? anchor : BlockMove.find(Selection.near(state.doc.resolve(selection.head), forward ? -1 : 1));
+    final head = selection is NodeSelection
+        ? anchor
+        : extend
+            ? BlockMove.find(Selection.near(state.doc.resolve(selection.head), forward ? -1 : 1))
+            : BlockMove.find(Selection.near(state.doc.resolve(direction < 0 ? selection.from : selection.to), -direction));
     final target = head == null ? null : neighbour(editor, head, direction);
     if (anchor == null || target == null) return true;
     return selectBlocks(editor, extend ? anchor : target, target);
   }
 
   static bool selectCurrent(EditorCore editor) {
-    if (spansBlocks(editor.state)) return false;
+    final state = editor.state;
+    if (spansBlocks(state)) {
+      editor.dispatch(state.transaction.setSelection(Selection.near(state.doc.resolve(state.selection.from))));
+      editor.blur();
+      return true;
+    }
     final block = BlockMove.find(editor.state.selection);
     if (block == null || BlockMove.isTitle(editor, block, block.index)) return false;
     return selectBlocks(editor, block, block);
@@ -126,6 +144,20 @@ class BlockSelection {
 
   static bool nodeSelected(EditorState state) => state.selection is NodeSelection && spansBlocks(state);
 
+  static bool deleteSelected(EditorCore editor, EditorState state, Dispatch? dispatch) {
+    if (state.selection is! TextSelection) return false;
+    final blocks = selectedBlocks(state).where((block) => !BlockMove.isFixed(editor, block.node)).toList();
+    if (blocks.isEmpty) return false;
+    if (dispatch != null) {
+      final transaction = state.transaction;
+      for (final block in blocks.reversed) {
+        transaction.deleteRange(block.position, block.position + block.node.nodeSize);
+      }
+      dispatch(transaction.setSelection(Selection.near(transaction.doc.resolve(transaction.mapping.map(blocks.first.position)))).scrollIntoView());
+    }
+    return true;
+  }
+
   static final FotionExtension keyboard = FotionExtension(
     name: 'blockKeyboard',
     priority: 50,
@@ -135,6 +167,7 @@ class BlockSelection {
       'ArrowDown': (state, dispatch, view) => moveSelection(editor, 1, false),
       'Shift-ArrowUp': (state, dispatch, view) => moveSelection(editor, -1, true),
       'Shift-ArrowDown': (state, dispatch, view) => moveSelection(editor, 1, true),
+      for (final key in const ['ArrowLeft', 'ArrowRight', 'Shift-ArrowLeft', 'Shift-ArrowRight']) key: (state, dispatch, view) => collapseSelection(editor),
       'Tab': (state, dispatch, view) => nodeSelected(state),
     },
   );
@@ -142,7 +175,11 @@ class BlockSelection {
   static final FotionExtension extension = FotionExtension(
     name: 'blockSelection',
     priority: 1001,
-    keyboardShortcuts: (editor) => {'Enter': (state, dispatch, view) => editSelected(editor)},
+    keyboardShortcuts: (editor) => {
+      'Enter': (state, dispatch, view) => editSelected(editor),
+      'Backspace': (state, dispatch, view) => deleteSelected(editor, state, dispatch),
+      'Delete': (state, dispatch, view) => deleteSelected(editor, state, dispatch),
+    },
     plugins: (editor) => [
       Plugin<bool>(PluginSpec<bool>(
         key: key,

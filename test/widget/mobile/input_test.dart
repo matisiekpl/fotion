@@ -3,7 +3,6 @@ import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:fotion/fotion.dart';
-import 'package:fotion/src/extensions/block_selection.dart';
 import 'package:fotion/src/state/state.dart' as pm;
 import 'package:fotion/src/view/input.dart';
 

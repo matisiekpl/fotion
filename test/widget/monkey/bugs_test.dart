@@ -49,7 +49,7 @@ void main() {
   });
 
   for (final (command, query) in [('orderedList', 'ordered'), ('bulletList', 'bullet'), ('taskList', 'todo')]) {
-    demoTest('the slash menu turns the first line of a callout into a $command', (tester) async {
+    demoTest('the slash menu adds a $command below the first line of a callout', (tester) async {
       final demo = await pumpDemo(tester);
       final before = demo.controller.nodes.findNodes(command).length;
       demo.placeCursor('Drag blocks', 0);
@@ -58,7 +58,10 @@ void main() {
       await demo.pressKey(LogicalKeyboardKey.enter);
       expect(tester.takeException(), isNull);
       expect(demo.controller.nodes.findNodes(command), hasLength(before + 1));
-      expect(demo.controller.nodes.findNodes('callout').single.node.firstChild!.type.name, command);
+      final callout = demo.controller.nodes.findNodes('callout').single.node;
+      expect(callout.firstChild!.type.name, 'paragraph');
+      expect(callout.firstChild!.textContent, startsWith('Drag blocks'));
+      expect(callout.child(1).type.name, command);
     });
   }
 

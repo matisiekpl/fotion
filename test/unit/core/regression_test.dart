@@ -10,7 +10,7 @@ Map<String, Object?> paragraph(String text) => {'type': 'paragraph', if (text.is
 
 void main() {
   for (final command in ['orderedList', 'bulletList', 'taskList']) {
-    test('turns the first line of a callout into a $command from the slash range', () {
+    test('adds a $command below the first line of a callout from the slash range', () {
       final editor = TestEditor.create(content: {
         'type': 'doc',
         'content': [
@@ -24,8 +24,10 @@ void main() {
       final item = CommandRegistry.createDefaults(const FotionLabels.of(FotionLocale.en)).firstWhere((item) => item.id == command);
       item.command(editor, (from: start, to: start + 5));
       final callout = editor.state.doc.child(1);
-      expect(callout.firstChild!.type.name, command);
-      expect(callout.textContent, ' Drag');
+      expect(callout.firstChild!.type.name, 'paragraph');
+      expect(callout.firstChild!.textContent, ' Drag');
+      expect(callout.child(1).type.name, command);
+      expect(callout.child(1).textContent, '');
     });
   }
 

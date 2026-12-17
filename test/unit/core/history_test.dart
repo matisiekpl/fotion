@@ -229,11 +229,11 @@ void main() {
         expect(TestEditor.textOf(editor).first, '## ');
       });
 
-      test('undoes an input rule with the Backspace key', () {
+      test('undoes an input rule with the undoInputRule command', () {
         final editor = setup(TestEditor.paragraphs(['', 'x']));
         editor.chain().setTextSelection(1).run();
         type(editor, '## ');
-        expect(TestEditor.keyDown(editor, 'Backspace'), isTrue);
+        expect(editor.chain().undoInputRule().run(), isTrue);
         expect(editor.state.doc.firstChild?.type.name, 'paragraph');
         expect(TestEditor.textOf(editor).first, '## ');
       });

@@ -120,7 +120,17 @@ class EditorKeyboard {
     if (move(event)) return true;
     if (!editor.editable) return false;
     if (event.key == 'Backspace' || event.key == 'Delete') {
-      deleteCharacter(event.key == 'Backspace' ? -1 : 1);
+      final direction = event.key == 'Backspace' ? -1 : 1;
+      final unit = KeyboardPlatformSettings.isApple ? (event.metaKey ? CaretUnit.line : (event.altKey ? CaretUnit.word : CaretUnit.character)) : (event.ctrlKey ? CaretUnit.word : CaretUnit.character);
+      final head = state.selection.resolvedHead;
+      if (unit != CaretUnit.character && state.selection.empty && head.parent.inlineContent) {
+        if ((direction < 0 ? head.parentOffset > 0 : head.parentOffset < head.parent.content.size) && horizontal(direction, unit, true)) {
+          editor.dispatch(state.transaction.deleteSelection().scrollIntoView());
+          return true;
+        }
+        if (runKey(event.key)) return true;
+      }
+      deleteCharacter(direction);
       return true;
     }
     return event.key == 'Enter';
@@ -239,6 +249,20 @@ class EditorKeyboard {
     return true;
   }
 
+  pm.Selection? findVisible(int position, int direction) {
+    var found = pm.Selection.findFrom(state.doc.resolve(position), direction);
+    while (found != null) {
+      final from = found.resolvedFrom;
+      int? hidden;
+      for (var depth = 2; depth <= from.depth && hidden == null; depth++) {
+        if (from.node(depth).type.name == 'detailsContent' && !editor.isToggleOpen(from.before(depth - 1))) hidden = depth;
+      }
+      if (hidden == null) return found;
+      found = pm.Selection.findFrom(state.doc.resolve(direction < 0 ? from.before(hidden) : from.after(hidden)), direction);
+    }
+    return null;
+  }
+
   bool horizontal(int direction, CaretUnit unit, bool extend) {
     final selection = state.selection;
     final document = state.doc;
@@ -248,7 +272,7 @@ class EditorKeyboard {
       return true;
     }
     if (selection is pm.NodeSelection && !extend) {
-      final found = pm.Selection.findFrom(document.resolve(direction < 0 ? selection.from : selection.to), direction);
+      final found = findVisible(direction < 0 ? selection.from : selection.to, direction);
       if (found != null) apply(found);
       return true;
     }
@@ -278,7 +302,7 @@ class EditorKeyboard {
       }
     }
     final edge = head.depth > 0 ? (direction < 0 ? head.before() : head.after()) : head.pos;
-    final found = pm.Selection.findFrom(document.resolve(edge), direction);
+    final found = findVisible(edge, direction);
     if (found == null) return true;
     apply(extend ? pm.TextSelection.between(selection.resolvedAnchor, found.resolvedHead) : found);
     return true;
@@ -286,7 +310,6 @@ class EditorKeyboard {
 
   bool vertical(int direction, bool extend) {
     final selection = state.selection;
-    final document = state.doc;
     final head = selection.resolvedHead;
     final caret = view.coordsAtPos(selection is pm.NodeSelection ? (direction < 0 ? selection.from : selection.to) : head.pos);
     if (caret == null) return false;
@@ -298,9 +321,9 @@ class EditorKeyboard {
       target = hit?.position;
     } else {
       final edge = selection is pm.NodeSelection ? (direction < 0 ? selection.from : selection.to) : (head.depth > 0 ? (direction < 0 ? head.before() : head.after()) : head.pos);
-      var found = pm.Selection.findFrom(document.resolve(edge), direction);
+      var found = findVisible(edge, direction);
       while (found is pm.NodeSelection && found.node.type.name == 'horizontalRule') {
-        final next = pm.Selection.findFrom(document.resolve(direction < 0 ? found.from : found.to), direction);
+        final next = findVisible(direction < 0 ? found.from : found.to, direction);
         if (next == null) break;
         found = next;
       }

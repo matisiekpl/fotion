@@ -5,6 +5,7 @@ import '../core/text.dart';
 import '../extensions/ids.dart';
 import '../extensions/ui.dart';
 import '../i18n/labels.dart';
+import '../state/state.dart';
 
 typedef CommandRange = ({int from, int to});
 
@@ -85,7 +86,17 @@ class CommandRegistry {
       isActive: isActive,
       command: (editor, range) {
         if (range == null && isActive(editor)) return;
-        run(editor, range, build);
+        final from = range == null ? null : editor.state.doc.resolve(range.from);
+        if (range == null || from == null || !turnInto || from.parent.content.size <= range.to - range.from) {
+          run(editor, range, build);
+          return;
+        }
+        run(editor, range, (chain) {
+          final position = chain.transaction.mapping.map(from.after());
+          chain.transaction.insert(position, editor.schema.nodes['paragraph']!.create());
+          chain.transaction.setSelection(TextSelection.create(chain.transaction.doc, position + 1));
+          return build(chain);
+        });
       },
     );
   }
@@ -198,7 +209,7 @@ class CommandRegistry {
     final title = TextNormalizer.normalize(item.title);
     final keywords = item.keywords.map(TextNormalizer.normalize).toList();
     final description = TextNormalizer.normalize(item.description ?? '');
-    if (title.startsWith(query)) return 0;
+    if (title.startsWith(query) || title.replaceAll(RegExp(r'\s+'), '').startsWith(query.replaceAll(RegExp(r'\s+'), ''))) return 0;
     if (title.split(RegExp(r'\s+')).any((word) => word.startsWith(query))) return 1;
     if (keywords.any((keyword) => keyword.startsWith(query))) return 2;
     if (title.contains(query)) return 3;

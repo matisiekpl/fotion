@@ -216,6 +216,51 @@ void main() {
         };
     List<String> highlighted(EditorCore editor) => [for (final block in BlockSelection.selectedBlocks(editor.state)) block.node.textContent];
 
+    test('walks over a closed toggle as one block', () {
+      final editor = TestEditor.create(withTitle: true, content: {
+        'type': 'doc',
+        'content': [
+          {
+            'type': 'heading',
+            'attrs': {'level': 1},
+            'content': [
+              {'type': 'text', 'text': 'Title'},
+            ],
+          },
+          TestEditor.paragraph('pre'),
+          {
+            'type': 'details',
+            'content': [
+              {
+                'type': 'detailsSummary',
+                'content': [
+                  {'type': 'text', 'text': 'Head'},
+                ],
+              },
+              {
+                'type': 'detailsContent',
+                'content': [TestEditor.paragraph('Kid')],
+              },
+            ],
+          },
+          TestEditor.paragraph('After'),
+        ],
+      });
+      editor.toggleVisibility = (position) => false;
+      TestEditor.placeCursor(editor, 'pre', 1);
+      TestEditor.keyDown(editor, 'Escape');
+      TestEditor.keyDown(editor, 'ArrowDown');
+      expect(highlighted(editor), ['HeadKid']);
+      TestEditor.keyDown(editor, 'ArrowDown');
+      expect(highlighted(editor), ['After']);
+      TestEditor.keyDown(editor, 'ArrowUp');
+      TestEditor.keyDown(editor, 'ArrowUp');
+      expect(highlighted(editor), ['pre']);
+      TestEditor.keyDown(editor, 'ArrowDown', shift: true);
+      TestEditor.keyDown(editor, 'ArrowDown', shift: true);
+      expect(highlighted(editor), ['pre', 'HeadKid', 'After']);
+    });
+
     test('selects the current block on Escape and walks blocks and list items with the arrows', () {
       final editor = TestEditor.create(withTitle: true, content: listDocument());
       TestEditor.placeCursor(editor, 'alpha', 2);
@@ -276,6 +321,51 @@ void main() {
       expect(editor.state.selection.resolvedFrom.parent.textContent, 'b');
       expect(editor.state.selection.resolvedFrom.parentOffset, 1);
     });
+
+    test('clears the block selection on a second Escape', () {
+      final editor = TestEditor.create(withTitle: true, content: listDocument());
+      TestEditor.placeCursor(editor, 'alpha', 2);
+      TestEditor.keyDown(editor, 'Escape');
+      TestEditor.keyDown(editor, 'ArrowDown', shift: true);
+      expect(highlighted(editor), ['alpha', 'one']);
+      expect(TestEditor.keyDown(editor, 'Escape'), isTrue);
+      expect(highlighted(editor), isEmpty);
+      expect(BlockSelection.spansBlocks(editor.state), isFalse);
+      expect(editor.state.selection.resolvedFrom.parent.textContent, 'alpha');
+    });
+
+    test('moves a selection of several blocks to the single block past its edge with a plain arrow', () {
+      final editor = TestEditor.create(content: TestEditor.paragraphs(['one', 'two', 'three', 'four']));
+      TestEditor.placeCursor(editor, 'three', 1);
+      TestEditor.keyDown(editor, 'Escape');
+      TestEditor.keyDown(editor, 'ArrowUp', shift: true);
+      expect(highlighted(editor), ['two', 'three']);
+      expect(TestEditor.keyDown(editor, 'ArrowUp'), isTrue);
+      expect(highlighted(editor), ['one']);
+      TestEditor.keyDown(editor, 'ArrowDown', shift: true);
+      TestEditor.keyDown(editor, 'ArrowDown', shift: true);
+      expect(highlighted(editor), ['one', 'two', 'three']);
+      expect(TestEditor.keyDown(editor, 'ArrowDown'), isTrue);
+      expect(highlighted(editor), ['four']);
+    });
+
+    for (final (extend, key, expected) in [
+      ('ArrowDown', 'ArrowLeft', ['three']),
+      ('ArrowDown', 'ArrowRight', ['three']),
+      ('ArrowUp', 'ArrowRight', ['one']),
+      ('ArrowUp', 'ArrowLeft', ['one']),
+    ]) {
+      test('keeps only the head block after shift $extend and $key', () {
+        final editor = TestEditor.create(content: TestEditor.paragraphs(['one', 'two', 'three']));
+        TestEditor.placeCursor(editor, 'two', 1);
+        TestEditor.keyDown(editor, 'Escape');
+        TestEditor.keyDown(editor, extend, shift: true);
+        expect(TestEditor.keyDown(editor, key), isTrue);
+        expect(highlighted(editor), expected);
+        expect(TestEditor.keyDown(editor, key, shift: true), isTrue);
+        expect(highlighted(editor), expected);
+      });
+    }
 
     test('keeps the title out of the block selection', () {
       final editor = TestEditor.create(withTitle: true, content: listDocument());

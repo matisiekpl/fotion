@@ -12,6 +12,7 @@ import '../model/model.dart';
 import '../state/gap_cursor.dart';
 import '../state/state.dart';
 import '../theme/colors.dart';
+import '../transform/transform.dart';
 import 'links.dart';
 import 'media.dart';
 import 'rules.dart';
@@ -158,7 +159,7 @@ class StarterExtensions {
     },
     inputRules: (editor) => [
       EditorRules.wrapping(
-        RegExp(r'^(\d+)\.\s$'),
+        RegExp(r'^(\d+)[.)]\s$'),
         editor.schema.nodes['orderedList']!,
         attributes: (match) => {'start': int.parse(match.group(1)!)},
         joinPredicate: (match, node) => node.childCount + ((node.attrs['start'] as num?) ?? 1).toInt() == int.parse(match.group(1)!),
@@ -352,16 +353,8 @@ class StarterExtensions {
         final selection = state.selection;
         if (!selection.empty || selection.resolvedFrom.parent.type.name != 'codeBlock') return false;
         final atStart = Selection.atStart(state.doc).from == selection.resolvedFrom.pos;
-        if (!atStart && selection.resolvedFrom.parent.textContent.isNotEmpty) return false;
+        if (!atStart && selection.resolvedFrom.parent.textContent.isNotEmpty) return selection.resolvedFrom.parentOffset == 0;
         return EditorRules.chained(editor, (chain) => chain.clearNodes())(state, dispatch, view);
-      },
-      'Enter': (state, dispatch, view) {
-        final selection = state.selection;
-        final resolved = selection.resolvedFrom;
-        if (!selection.empty || resolved.parent.type.name != 'codeBlock') return false;
-        final atEnd = resolved.parentOffset == resolved.parent.nodeSize - 2;
-        if (!atEnd || !resolved.parent.textContent.endsWith('\n\n')) return false;
-        return EditorRules.chained(editor, (chain) => chain.deleteRange(resolved.pos - 2, resolved.pos).pm(Commands.exitCode))(state, dispatch, view);
       },
       'ArrowDown': (state, dispatch, view) {
         final selection = state.selection;
@@ -543,10 +536,39 @@ class StarterExtensions {
           if (dispatch != null) dispatch(state.transaction.delete(anchor.pos - 1, anchor.pos));
           return true;
         }
-        return EditorRules.chained(editor, (chain) => chain.unsetDetails())(state, dispatch, view);
+        return unwrapDetails(state, dispatch);
       },
       'Shift-Tab': (state, dispatch, view) {
-        final from = state.selection.resolvedFrom;
+        final head = state.selection.resolvedFrom;
+        final from = head.parent.type.name == 'detailsSummary' ? state.doc.resolve(head.before(-1) + 1) : head;
+        final shift = head.pos - from.pos;
+        const items = {'listItem', 'taskItem'};
+        if (from.depth > 2 && items.contains(from.node(-1).type.name) && from.index(-1) > 0) {
+          final range = from.blockRange(state.doc.resolve(from.end(-1)));
+          final target = range == null ? null : Structure.liftTarget(range);
+          if (range != null && target != null && dispatch != null) dispatch(state.transaction.lift(range, target).scrollIntoView());
+          return true;
+        }
+        if (from.depth > 2 && items.contains(from.node(-1).type.name) && !items.contains(from.node(-3).type.name)) {
+          if (from.node(-3).type.name != 'detailsContent' || dispatch == null) return true;
+          final list = from.node(-2);
+          final item = from.node(-1);
+          final index = from.index(-2);
+          final following = list.content.cut(from.after(-1) - from.start(-2));
+          final moved = following.size == 0
+              ? item
+              : item.lastChild!.type == list.type
+                  ? item.copy(item.content.replaceChild(item.childCount - 1, item.lastChild!.copy(item.lastChild!.content.append(following))))
+                  : item.copy(item.content.addToEnd(list.type.create(list.attrs, following)));
+          final after = from.after(-4);
+          final start = index == 0 ? from.before(-2) : from.before(-1);
+          final end = index == 0 ? from.after(-2) : from.after(-2) - 1;
+          final filler = index == 0 && from.node(-3).childCount == 1 ? state.schema.nodeType('paragraph').create() : null;
+          final transaction = state.transaction.insert(after, list.type.create(list.attrs, [moved])).replaceWith(start, end, filler ?? Fragment.empty);
+          final caret = after - (end - start) + (filler?.nodeSize ?? 0) + 1 + (from.pos - from.before(-1)) + shift;
+          dispatch(transaction.setSelection(TextSelection.create(transaction.doc, caret)).scrollIntoView());
+          return true;
+        }
         if (from.depth < 3 || from.node(-1).type.name != 'detailsContent') return false;
         if (dispatch != null) {
           final index = from.index(-1);
@@ -555,27 +577,35 @@ class StarterExtensions {
           final after = from.after(-2);
           final filler = index == 0 ? state.schema.nodeType('paragraph').create() : null;
           final transaction = state.transaction.insert(after, from.node(-1).content.cut(start - from.start(-1))).replaceWith(start, end, filler ?? Fragment.empty);
-          final caret = after - (end - start) + (filler?.nodeSize ?? 0) + (from.pos - start);
+          final caret = after - (end - start) + (filler?.nodeSize ?? 0) + (from.pos - start) + shift;
           dispatch(transaction.setSelection(TextSelection.create(transaction.doc, caret)).scrollIntoView());
         }
         return true;
       },
       'Enter': (state, dispatch, view) {
-        final head = state.selection.resolvedHead;
-        if (head.parent.type.name != 'detailsSummary') return false;
-        final open = editor.isToggleOpen(head.before(head.depth - 1));
-        final above = open ? state.doc.nodeAt(head.after()) : head.node(-2);
-        if (above == null) return false;
-        final after = open ? 0 : head.indexAfter(-1);
-        final type = Commands.defaultBlockAt(above.contentMatchAt(after));
-        if (type == null || !above.canReplaceWith(after, after, type)) return false;
-        final node = type.createAndFill();
-        if (node == null) return false;
-        final position = open ? head.after() + 1 : head.after(-1);
+        final selection = state.selection;
+        final head = selection.resolvedHead;
+        if (!selection.empty || head.parent.type.name != 'detailsSummary') return false;
+        if (head.parent.content.size == 0) return unwrapDetails(state, dispatch);
+        final schema = state.schema;
+        final rest = head.parent.content.cut(head.parentOffset);
         if (dispatch != null) {
-          final transaction = state.transaction.replaceWith(position, position, node);
-          transaction.setSelection(Selection.near(transaction.doc.resolve(position), 1));
-          dispatch(transaction.scrollIntoView());
+          final transaction = state.transaction;
+          final int caret;
+          if (editor.isToggleOpen(head.before(head.depth - 1))) {
+            final start = head.after() + 1;
+            transaction.insert(start, schema.nodes['paragraph']!.create(null, rest)).delete(head.pos, head.end());
+            caret = start - rest.size + 1;
+          } else {
+            final after = head.after(-1);
+            final toggle = head.node(-1).type.create(null, [
+              schema.nodes['detailsSummary']!.create(null, rest),
+              schema.nodes['detailsContent']!.create(null, [schema.nodes['paragraph']!.create()]),
+            ]);
+            transaction.insert(after, toggle).delete(head.pos, head.end());
+            caret = after - (head.end() - head.pos) + 2;
+          }
+          dispatch(transaction.setSelection(TextSelection.create(transaction.doc, caret)).scrollIntoView());
         }
         return true;
       },
@@ -586,6 +616,19 @@ class StarterExtensions {
     name: 'detailsContentKeys',
     keyboardShortcuts: (editor) => {'Enter': detailsContentEnter},
   );
+
+  static bool unwrapDetails(EditorState state, Dispatch? dispatch) {
+    final anchor = state.selection.resolvedAnchor;
+    final position = anchor.before(anchor.depth - 1);
+    final toggle = anchor.node(anchor.depth - 1);
+    final body = toggle.lastChild!;
+    final children = body.childCount > 1 || !body.firstChild!.isTextblock || body.firstChild!.content.size > 0 ? body.content : Fragment.empty;
+    if (dispatch != null) {
+      final transaction = state.transaction.replaceWith(position, position + toggle.nodeSize, Fragment.from(state.schema.nodes['paragraph']!.create(null, anchor.parent.content)).append(children));
+      dispatch(transaction.setSelection(TextSelection.create(transaction.doc, position + 1)).scrollIntoView());
+    }
+    return true;
+  }
 
   static bool detailsContentEnter(EditorState state, Dispatch? dispatch, EditorViewInterface? view) {
     final selection = state.selection;
@@ -692,7 +735,10 @@ class StarterExtensions {
           ]);
 
   static final FotionExtension strike = simpleMark('strike', 's', const ['s', 'del', 'strike'], ('~~', '~~'), const {'Mod-Shift-s': 'strike'},
-      rules: (type) => [EditorRules.mark(RegExp(r'(?:^|\s)(~~(?!\s+~~)((?:[^~]+))~~(?!\s+~~))$'), type)]);
+      rules: (type) => [
+            EditorRules.mark(RegExp(r'(?:^|\s)(~~(?!\s+~~)((?:[^~]+))~~(?!\s+~~))$'), type),
+            EditorRules.mark(RegExp(r'(?:^|\s)(~(?!\s)([^~]+)(?<!\s)~)$'), type),
+          ]);
 
   static final FotionExtension underline = simpleMark('underline', 'u', const ['u'], ('<u>', '</u>'), const {'Mod-u': 'underline', 'Mod-U': 'underline'});
 
@@ -766,7 +812,6 @@ class StarterExtensions {
       name: 'keymap',
       keyboardShortcuts: (editor) {
         final backspace = Commands.chainCommands([
-          InputRules.undoInputRule,
           (state, dispatch, view) => clearOnBackspace(editor, state, dispatch),
           Commands.deleteSelection,
           Commands.joinBackward,

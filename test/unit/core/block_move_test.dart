@@ -174,6 +174,129 @@ void main() {
       expect((selection as NodeSelection).node.type.name, 'detailsSummary');
     });
 
+    group('across containers', () {
+      Map<String, Object?> text(String value) => {'type': 'paragraph', 'content': [{'type': 'text', 'text': value}]};
+      Map<String, Object?> toggle([List<Map<String, Object?>> body = const []]) => {
+            'type': 'details',
+            'content': [
+              {'type': 'detailsSummary', 'content': [{'type': 'text', 'text': 'T'}]},
+              {'type': 'detailsContent', 'content': body.isEmpty ? [{'type': 'paragraph'}] : body},
+            ],
+          };
+      List<String> outline(EditorCore editor) {
+        final result = <String>[];
+        editor.state.doc.descendants((node, position, parent, index) {
+          if (node.isTextblock) result.add(parent!.type.name == 'doc' ? node.textContent : '${parent.type.name}>${node.textContent}');
+          return true;
+        });
+        return result;
+      }
+
+      test('moves the whole toggle when the caret is in its title', () {
+        final editor = TestEditor.create(content: {'type': 'doc', 'content': [text('before'), toggle([text('body')]), text('after')]});
+        TestEditor.placeCursor(editor, 'T');
+        expect(TestEditor.keyDown(editor, 'ArrowDown', ctrl: true, shift: true), isTrue);
+        expect(outline(editor), ['before', 'after', 'details>T', 'detailsContent>body', '']);
+        expect(editor.state.selection.resolvedFrom.parent.textContent, 'T');
+        expect(TestEditor.keyDown(editor, 'ArrowUp', ctrl: true, shift: true), isTrue);
+        expect(TestEditor.keyDown(editor, 'ArrowUp', ctrl: true, shift: true), isTrue);
+        expect(outline(editor), ['details>T', 'detailsContent>body', 'before', 'after', '']);
+      });
+
+      test('moves the whole quote when the caret is in it', () {
+        final editor = TestEditor.create(content: {'type': 'doc', 'content': [text('before'), {'type': 'blockquote', 'content': [text('quote')]}, text('after')]});
+        TestEditor.placeCursor(editor, 'quote');
+        expect(editor.chain().moveBlockUp().run(), isTrue);
+        expect(outline(editor), ['blockquote>quote', 'before', 'after']);
+        expect(editor.chain().moveBlockDown().run(), isTrue);
+        expect(editor.chain().moveBlockDown().run(), isTrue);
+        expect(outline(editor), ['before', 'after', 'blockquote>quote', '']);
+      });
+
+      test('moves the only child of a toggle out above it and leaves the toggle empty', () {
+        final editor = TestEditor.create(content: {'type': 'doc', 'content': [text('before'), toggle([text('child')]), text('after')]});
+        editor.toggleVisibility = (position) => true;
+        TestEditor.placeCursor(editor, 'child');
+        expect(editor.chain().moveBlockUp().run(), isTrue);
+        expect(outline(editor), ['before', 'child', 'details>T', 'detailsContent>', 'after']);
+        expect(editor.state.selection.resolvedFrom.parent.textContent, 'child');
+      });
+
+      test('moves a block into an open toggle and out below it', () {
+        final editor = TestEditor.create(content: {'type': 'doc', 'content': [text('before'), toggle(), text('after')]});
+        editor.toggleVisibility = (position) => true;
+        TestEditor.placeCursor(editor, 'before');
+        expect(editor.chain().moveBlockDown().run(), isTrue);
+        expect(outline(editor), ['details>T', 'detailsContent>before', 'after']);
+        expect(editor.chain().moveBlockDown().run(), isTrue);
+        expect(outline(editor), ['details>T', 'detailsContent>', 'before', 'after']);
+        expect(editor.chain().moveBlockUp().run(), isTrue);
+        expect(outline(editor), ['details>T', 'detailsContent>before', 'after']);
+      });
+
+      test('moves a block over a closed toggle', () {
+        final editor = TestEditor.create(content: {'type': 'doc', 'content': [text('before'), toggle([text('body')]), text('after')]});
+        TestEditor.placeCursor(editor, 'before');
+        expect(editor.chain().moveBlockDown().run(), isTrue);
+        expect(outline(editor), ['details>T', 'detailsContent>body', 'before', 'after']);
+      });
+
+      test('tab moves the block into the toggle above it and opens the toggle', () {
+        final editor = TestEditor.create(content: {'type': 'doc', 'content': [toggle([text('tc')]), text('moved'), text('after')]});
+        final open = <int>{};
+        editor.toggleVisibility = open.contains;
+        editor.toggleDetails = open.add;
+        TestEditor.placeCursor(editor, 'moved', 2);
+        expect(TestEditor.keyDown(editor, 'Tab'), isTrue);
+        expect(outline(editor), ['details>T', 'detailsContent>tc', 'detailsContent>moved', 'after']);
+        expect(open, {0});
+        expect(editor.state.selection.resolvedFrom.parent.textContent, 'moved');
+        expect(editor.state.selection.resolvedFrom.parentOffset, 2);
+        expect(TestEditor.keyDown(editor, 'Tab', shift: true), isTrue);
+        expect(outline(editor), ['details>T', 'detailsContent>tc', 'moved', 'after']);
+      });
+
+      test('tab keeps nesting list items after a toggle', () {
+        final editor = TestEditor.create(content: {
+          'type': 'doc',
+          'content': [
+            toggle([text('tc')]),
+            {
+              'type': 'bulletList',
+              'content': [
+                {'type': 'listItem', 'content': [text('one')]},
+                {'type': 'listItem', 'content': [text('two')]},
+              ],
+            },
+          ],
+        });
+        TestEditor.placeCursor(editor, 'two');
+        TestEditor.keyDown(editor, 'Tab');
+        expect(editor.state.selection.resolvedFrom.node(editor.state.selection.resolvedFrom.depth - 3).type.name, 'listItem');
+      });
+
+      test('moves blocks into, within and out of a callout', () {
+        final editor = TestEditor.create(content: {
+          'type': 'doc',
+          'content': [
+            text('before'),
+            {'type': 'callout', 'content': [text('c1'), text('c2')]},
+            text('after'),
+          ],
+        });
+        TestEditor.placeCursor(editor, 'c2');
+        expect(editor.chain().moveBlockUp().run(), isTrue);
+        expect(outline(editor), ['before', 'callout>c2', 'callout>c1', 'after']);
+        expect(editor.chain().moveBlockUp().run(), isTrue);
+        expect(outline(editor), ['before', 'c2', 'callout>c1', 'after']);
+        expect(editor.chain().moveBlockDown().run(), isTrue);
+        expect(outline(editor), ['before', 'callout>c2', 'callout>c1', 'after']);
+        TestEditor.placeCursor(editor, 'c1');
+        expect(editor.chain().moveBlockDown().run(), isTrue);
+        expect(outline(editor), ['before', 'callout>c2', 'c1', 'after']);
+      });
+    });
+
     group('across lists', () {
       List<String> shape(EditorCore editor) {
         final result = <String>[];
@@ -299,6 +422,114 @@ void main() {
       reconnect();
       left.destroy();
       right.destroy();
+    });
+  });
+
+  group('several selected blocks', () {
+    EditorCore select() {
+      final editor = TestEditor.create(content: TestEditor.paragraphs(['a', 'b', 'c', 'd']));
+      editor.dispatch(editor.state.transaction.setSelection(TextSelection.create(editor.state.doc, 4, 7)).setMeta(EditorMeta.selectBlock, true));
+      expect(BlockSelection.spansBlocks(editor.state), isTrue);
+      return editor;
+    }
+
+    test('moves every selected block and keeps them selected', () {
+      final editor = select();
+      expect(TestEditor.keyDown(editor, 'ArrowDown', ctrl: true, shift: true), isTrue);
+      expect(TestEditor.textOf(editor), ['a', 'd', 'b', 'c']);
+      expect(BlockSelection.spansBlocks(editor.state), isTrue);
+      expect(editor.state.doc.textBetween(editor.state.selection.from, editor.state.selection.to, '/'), 'b/');
+      expect(TestEditor.keyDown(editor, 'ArrowUp', ctrl: true, shift: true), isTrue);
+      expect(TestEditor.keyDown(editor, 'ArrowUp', ctrl: true, shift: true), isTrue);
+      expect(TestEditor.textOf(editor), ['b', 'c', 'a', 'd']);
+      expect(TestEditor.keyDown(editor, 'ArrowUp', ctrl: true, shift: true), isFalse);
+    });
+
+    for (final key in ['Backspace', 'Delete']) {
+      test('removes the selected blocks whole on $key', () {
+        final editor = select();
+        expect(TestEditor.keyDown(editor, key), isTrue);
+        expect(TestEditor.textOf(editor), ['a', 'd']);
+        expect(editor.state.selection.resolvedFrom.parent.textContent, 'd');
+      });
+    }
+
+    test('removes selected list items and a whole callout without leaving empty blocks', () {
+      Map<String, Object?> text(String value) => {'type': 'paragraph', 'content': [{'type': 'text', 'text': value}]};
+      final editor = TestEditor.create(content: {
+        'type': 'doc',
+        'content': [
+          {
+            'type': 'bulletList',
+            'content': [
+              for (final value in ['a', 'b']) {'type': 'listItem', 'content': [text(value)]},
+            ],
+          },
+          {'type': 'callout', 'content': [text('c1'), text('c2')]},
+          text('d'),
+        ],
+      });
+      final positions = <String, int>{};
+      editor.state.doc.descendants((node, position, parent, index) {
+        if (node.isTextblock) positions[node.textContent] = position;
+        return true;
+      });
+      editor.dispatch(editor.state.transaction.setSelection(TextSelection.create(editor.state.doc, positions['b']! + 1, positions['c1']! + 3)).setMeta(EditorMeta.selectBlock, true));
+      expect(BlockSelection.selectedBlocks(editor.state), hasLength(2));
+      expect(TestEditor.keyDown(editor, 'Backspace'), isTrue);
+      expect(TestEditor.textOf(editor), ['a', 'd']);
+      expect(editor.state.doc.child(0).childCount, 1);
+    });
+
+    test('keeps only the indented list items selected after tab', () {
+      final editor = TestEditor.create(content: {
+        'type': 'doc',
+        'content': [
+          {
+            'type': 'bulletList',
+            'content': [
+              for (final value in ['a', 'b', 'c'])
+                {
+                  'type': 'listItem',
+                  'content': [
+                    {'type': 'paragraph', 'content': [{'type': 'text', 'text': value}]},
+                  ],
+                },
+            ],
+          },
+        ],
+      });
+      editor.dispatch(editor.state.transaction.setSelection(TextSelection.create(editor.state.doc, 8, 14)).setMeta(EditorMeta.selectBlock, true));
+      expect(editor.state.doc.textBetween(editor.state.selection.from, editor.state.selection.to, '/'), 'b/c');
+      expect(TestEditor.keyDown(editor, 'Tab'), isTrue);
+      expect(BlockSelection.selectedBlocks(editor.state).map((block) => block.node.textContent), ['b', 'c']);
+    });
+
+    test('duplicates every selected block and selects the copies', () {
+      final editor = select();
+      expect(TestEditor.keyDown(editor, 'd', ctrl: true), isTrue);
+      expect(TestEditor.textOf(editor), ['a', 'b', 'c', 'b', 'c', 'd']);
+      expect(editor.state.selection.from, greaterThan(9));
+      expect(editor.state.doc.textBetween(editor.state.selection.from, editor.state.selection.to, '/'), 'b/c');
+      expect(BlockSelection.spansBlocks(editor.state), isTrue);
+    });
+
+    test('moves every block a partial text selection touches', () {
+      final editor = TestEditor.create(content: TestEditor.paragraphs(['kz', 'ab', 'c']));
+      editor.dispatch(editor.state.transaction.setSelection(TextSelection.create(editor.state.doc, 2, 6)));
+      expect(TestEditor.keyDown(editor, 'ArrowDown', ctrl: true, shift: true), isTrue);
+      expect(TestEditor.textOf(editor), ['c', 'kz', 'ab']);
+      expect(editor.state.doc.textBetween(editor.state.selection.from, editor.state.selection.to, '/'), 'z/a');
+      expect(BlockSelection.spansBlocks(editor.state), isFalse);
+    });
+
+    test('duplicates every block a partial text selection touches and selects the copies', () {
+      final editor = TestEditor.create(content: TestEditor.paragraphs(['kz', 'ab', 'c']));
+      editor.dispatch(editor.state.transaction.setSelection(TextSelection.create(editor.state.doc, 2, 6)));
+      expect(TestEditor.keyDown(editor, 'd', ctrl: true), isTrue);
+      expect(TestEditor.textOf(editor), ['kz', 'ab', 'kz', 'ab', 'c']);
+      expect(editor.state.doc.textBetween(editor.state.selection.from, editor.state.selection.to, '/'), 'kz/ab');
+      expect(BlockSelection.spansBlocks(editor.state), isTrue);
     });
   });
 }

@@ -9,7 +9,7 @@ The editing engine is a Dart port of ProseMirror (model, transform, state, histo
 - **Blocks**: text, headings 1–6, bulleted, numbered and to-do lists, toggle, quote, callout, code, divider, image, video, file and YouTube.
 - **Custom blocks**: `FotionBlock` adds atom, inline and nested blocks rendered by a widget builder.
 - **Slash menu**: search ignores case and diacritics, and hosts add or replace items.
-- **Markdown shortcuts**: `#`–`######`, `-`, `1.`, `[]`, `- [ ]`, `- [x]`, `>` or `"`, ` ``` ` and `---` create blocks while typing.
+- **Markdown shortcuts**: `#`–`######`, `-`, `1.`, `[]`, `- [ ]`, `- [x]`, `>` (toggle), `"` or `|` (quote), ` ``` ` and `---` create blocks while typing.
 - **Block selection**:
   - a drag across blocks, `Mod-A`, the block grip and a tap on media select whole blocks;
   - with a title, `Mod-A` selects either the title or the content, depending on where the caret is.

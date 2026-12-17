@@ -322,7 +322,7 @@ void main() {
       expect(TestEditor.textOf(editor), ['one', 't', 'wo']);
     });
 
-    test('Backspace after an isolating block selects it instead of merging', () {
+    test('Backspace after a callout appends the block to its last line', () {
       final editor = TestEditor.create(content: {
         'type': 'doc',
         'content': [
@@ -336,7 +336,7 @@ void main() {
       TestEditor.placeCursor(editor, 'Owner', 0);
       TestEditor.keyDown(editor, 'Backspace');
       expect(TestEditor.types(editor).first, 'callout');
-      expect(TestEditor.textOf(editor)[1], 'Owner');
+      expect(TestEditor.textOf(editor).first, 'noteOwner');
     });
 
     test('markdown shortcuts create blocks and marks', () {
@@ -365,9 +365,9 @@ void main() {
       expect(editor.state.doc.firstChild?.attrs['start'], 3);
       final second = TestEditor.create(content: TestEditor.paragraphs(['']));
       second.chain().setTextSelection(1).run();
-      TestEditor.typeWithRules(second, '```ts ');
+      TestEditor.typeWithRules(second, '```ts');
       expect(second.state.doc.firstChild?.type.name, 'codeBlock');
-      expect(second.state.doc.firstChild?.attrs['language'], 'ts');
+      expect(second.state.doc.firstChild?.textContent, 'ts');
       final third = TestEditor.create(content: TestEditor.paragraphs(['']));
       third.chain().setTextSelection(1).run();
       TestEditor.typeWithRules(third, '---');
@@ -473,7 +473,7 @@ void main() {
       expect(titled.state.doc.firstChild!.textContent, 'Title- item');
     });
 
-    test('exits a code block on a triple Enter and inserts hard breaks with Shift-Enter', () {
+    test('keeps a triple Enter inside a code block and inserts hard breaks with Shift-Enter after it', () {
       final editor = TestEditor.create(content: {
         'type': 'doc',
         'content': [
@@ -490,14 +490,15 @@ void main() {
       TestEditor.keyDown(editor, 'Enter');
       expect(editor.state.doc.firstChild!.textContent, 'code\n\n');
       TestEditor.keyDown(editor, 'Enter');
-      expect(editor.state.doc.firstChild!.textContent, 'code');
-      expect(editor.state.selection.resolvedFrom.parent.type.name, 'paragraph');
+      expect(editor.state.doc.firstChild!.textContent, 'code\n\n\n');
+      expect(editor.state.selection.resolvedFrom.parent.type.name, 'codeBlock');
+      TestEditor.keyDown(editor, 'ArrowDown');
       TestEditor.typeWithRules(editor, 'a');
       TestEditor.keyDown(editor, 'Enter', shift: true);
       expect(editor.state.selection.resolvedFrom.parent.lastChild?.type.name, 'hardBreak');
     });
 
-    test('Enter in a closed toggle summary inserts a paragraph after the toggle', () {
+    test('Enter in a closed toggle summary inserts a new toggle after it', () {
       final editor = TestEditor.create(content: {
         'type': 'doc',
         'content': [
@@ -521,7 +522,8 @@ void main() {
       });
       TestEditor.placeCursor(editor, 'Summary');
       TestEditor.keyDown(editor, 'Enter');
-      expect(TestEditor.types(editor), ['details', 'paragraph', 'paragraph']);
+      expect(TestEditor.types(editor), ['details', 'details', 'paragraph']);
+      expect(editor.state.selection.resolvedFrom.parent.type.name, 'detailsSummary');
       expect(editor.state.selection.resolvedFrom.parent.textContent, '');
       editor.toggleVisibility = (position) => true;
       TestEditor.placeCursor(editor, 'Summary');
@@ -629,8 +631,8 @@ void main() {
     test('replaces arrows, dashes and comparison signs while typing but not in code', () {
       final editor = TestEditor.create(content: TestEditor.paragraphs(['']));
       editor.chain().setTextSelection(1).run();
-      TestEditor.typeWithRules(editor, 'a -> b <- c -- d => e != f');
-      expect(editor.state.doc.firstChild!.textContent, 'a → b ← c — d ⇒ e ≠ f');
+      TestEditor.typeWithRules(editor, 'a -> b <- c -- d => e != f >= g <= h <-> i');
+      expect(editor.state.doc.firstChild!.textContent, 'a → b ← c — d ⇒ e ≠ f ≥ g ≤ h ↔ i');
       final divider = TestEditor.create(content: TestEditor.paragraphs(['']));
       divider.chain().setTextSelection(1).run();
       TestEditor.typeWithRules(divider, '---');
@@ -657,6 +659,113 @@ void main() {
       expect(toggle.lastChild!.textContent, '');
       expect(editor.state.selection.resolvedFrom.parent.type.name, 'detailsSummary');
       expect(editor.state.selection.resolvedFrom.parentOffset, 4);
+    });
+
+    for (final (name, node) in [
+      ('a paragraph', TestEditor.paragraph('xx')),
+      (
+        'a heading',
+        {
+          'type': 'heading',
+          'attrs': {'level': 1},
+          'content': [
+            {'type': 'text', 'text': 'xx'},
+          ],
+        },
+      ),
+      (
+        'a code block',
+        {
+          'type': 'codeBlock',
+          'content': [
+            {'type': 'text', 'text': 'xx'},
+          ],
+        },
+      ),
+      (
+        'a bullet',
+        {
+          'type': 'bulletList',
+          'content': [
+            {
+              'type': 'listItem',
+              'content': [TestEditor.paragraph('xx')],
+            },
+          ],
+        },
+      ),
+    ]) {
+      test('leaves $name unchanged on Mod-Enter', () {
+        final editor = TestEditor.create(content: {
+          'type': 'doc',
+          'content': [
+            node,
+            {'type': 'paragraph'},
+          ],
+        });
+        final before = editor.state.doc.toString();
+        TestEditor.placeCursor(editor, 'xx', 1);
+        expect(TestEditor.keyDown(editor, 'Enter', ctrl: true), isTrue);
+        expect(editor.state.doc.toString(), before);
+        expect(editor.state.selection.resolvedFrom.parentOffset, 1);
+      });
+    }
+
+    test('checks a to-do selected as a block with Mod-Enter and keeps it selected', () {
+      final editor = TestEditor.create(content: {
+        'type': 'doc',
+        'content': [
+          {
+            'type': 'taskList',
+            'content': [
+              {
+                'type': 'taskItem',
+                'attrs': {'checked': false},
+                'content': [TestEditor.paragraph('task')],
+              },
+            ],
+          },
+        ],
+      });
+      TestEditor.placeCursor(editor, 'task', 1);
+      TestEditor.keyDown(editor, 'Escape');
+      expect(TestEditor.keyDown(editor, 'Enter', ctrl: true), isTrue);
+      expect(editor.state.doc.firstChild!.firstChild!.attrs['checked'], isTrue);
+      expect(editor.state.selection, isA<NodeSelection>());
+    });
+
+    test('sets every selected to-do to the opposite of the first one with Mod-Enter', () {
+      Map<String, Object?> item(String text, bool checked) => {
+            'type': 'taskItem',
+            'attrs': {'checked': checked},
+            'content': [TestEditor.paragraph(text)],
+          };
+      final editor = TestEditor.create(content: {
+        'type': 'doc',
+        'content': [
+          {
+            'type': 'taskList',
+            'content': [item('one', true), item('two', false), item('three', false), item('four', true)],
+          },
+        ],
+      });
+      List<bool> states() {
+        final result = <bool>[];
+        editor.state.doc.descendants((node, position, parent, index) {
+          if (node.type.name == 'taskItem') result.add(node.attrs['checked'] == true);
+          return true;
+        });
+        return result;
+      }
+
+      TestEditor.placeCursor(editor, 'one', 1);
+      final from = editor.state.selection.from;
+      TestEditor.placeCursor(editor, 'three', 2);
+      editor.dispatch(editor.state.transaction.setSelection(TextSelection.create(editor.state.doc, from, editor.state.selection.from)));
+      expect(TestEditor.keyDown(editor, 'Enter', ctrl: true), isTrue);
+      expect(states(), [false, false, false, true]);
+      expect(TestEditor.keyDown(editor, 'Enter', ctrl: true), isTrue);
+      expect(states(), [true, true, true, true]);
     });
 
     test('checks a to-do and toggles a toggle with Mod-Enter', () {

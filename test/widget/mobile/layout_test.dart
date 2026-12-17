@@ -443,7 +443,7 @@ void main() {
       final owner = before.indexWhere((text) => text.startsWith('Owner'));
       final expectations = {
         'indent': before,
-        'moveUp': [...before.sublist(0, owner - 1), before[owner], before[owner - 1], ...before.sublist(owner + 1)],
+        'moveUp': [...before.sublist(0, owner - 1), before[owner - 1] + before[owner], ...before.sublist(owner + 1)],
         'moveDown': [...before.sublist(0, owner), 'Draft agenda', before[owner], 'Book a room', ...before.sublist(owner + 2)],
         'duplicate': [...before.sublist(0, owner + 1), before[owner], ...before.sublist(owner + 1)],
         'delete': [...before.sublist(0, owner), ...before.sublist(owner + 1)],

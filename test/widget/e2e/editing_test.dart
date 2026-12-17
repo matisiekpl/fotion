@@ -145,12 +145,13 @@ void main() {
       expect(demo.texts, before);
     });
 
-    demoTest('backspace after an isolating block selects it instead of merging', (tester) async {
+    demoTest('backspace after a callout appends the block to its last line', (tester) async {
       final demo = await pumpDemo(tester);
       await demo.tapText('Owner', offset: 0);
       await demo.pressKey(LogicalKeyboardKey.backspace);
       expect(demo.topLevelTypes.where((type) => type == 'callout').length, 1);
-      expect(demo.texts.where((text) => text.startsWith('Owner')), isNotEmpty);
+      expect(demo.texts.where((text) => text.startsWith('Owner')), isEmpty);
+      expect(demo.controller.nodes.findNodes('callout', (node) => node.textContent.contains('Owner')), hasLength(1));
     });
 
     demoTest('markdown shortcuts create blocks', (tester) async {

@@ -96,6 +96,7 @@ class EditorConfig {
       ...StarterExtensions.all(documentContent: withTitle ? 'heading block*' : 'block+'),
       TaskShortcut.extension,
       QuoteShortcut.extension,
+      TurnIntoShortcut.extension,
       AutoReplace.extension,
       ToggleShortcut.extension,
       BlockSelection.extension,

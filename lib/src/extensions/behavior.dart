@@ -10,6 +10,9 @@ import '../core/origin.dart';
 import '../model/model.dart';
 import '../state/gap_cursor.dart';
 import '../state/state.dart';
+import '../transform/transform.dart';
+import 'block_move.dart';
+import 'block_selection.dart';
 
 class BehaviorStorage {
   final List<FotionBlock> blocks;
@@ -243,17 +246,265 @@ class Behavior {
 
   static const Set<String> listTypes = {'bulletList', 'orderedList', 'taskList'};
 
-  static bool pullListItem(EditorState state, Dispatch? dispatch) {
+  static bool mergeIntoPrevious(EditorState state, Dispatch? dispatch, bool withTitle) {
+    final selection = state.selection;
+    final from = selection.resolvedFrom;
+    final previous = selection.empty && from.parent.isTextblock && from.parentOffset == 0 ? Selection.findFrom(state.doc.resolve(from.before()), -1, true) : null;
+    if (previous == null || previous.resolvedFrom.parent.type.spec.code || from.parent.type.spec.code || (withTitle && previous.resolvedFrom.depth == 1 && previous.resolvedFrom.index(0) == 0)) return false;
+    var depth = from.depth;
+    while (depth > 1 && from.node(depth - 1).childCount == 1) {
+      depth -= 1;
+    }
+    if (!from.node(depth - 1).canReplace(from.index(depth - 1), from.index(depth - 1) + 1)) return false;
+    if (dispatch != null) {
+      final transaction = state.transaction.delete(from.before(depth), from.after(depth)).insert(previous.from, from.parent.content);
+      dispatch(transaction.setSelection(TextSelection.create(transaction.doc, previous.from)).scrollIntoView());
+    }
+    return true;
+  }
+
+  static bool splitLikeNotion(EditorState state, Dispatch? dispatch, bool withTitle) {
+    final selection = state.selection;
+    final from = selection.resolvedFrom;
+    final to = selection.resolvedTo;
+    final line = from.parent.type.spec.code ? from.parent.textBetween(0, from.parentOffset).split('\n').last : '';
+    final indent = RegExp(r'^[ \t]*').stringMatch(line)!;
+    if (indent.isNotEmpty && from.sameParent(to)) {
+      if (dispatch != null) dispatch(state.transaction.insertText('\n$indent', selection.from, selection.to).scrollIntoView());
+      return true;
+    }
+    if (selection.empty && from.parent.type.name == 'heading' && from.parent.content.size == 0) {
+      if (dispatch != null) dispatch(state.transaction.setNodeMarkup(from.before(), state.schema.nodes['paragraph']).scrollIntoView());
+      return true;
+    }
+    if (selection.empty &&
+        from.parent.type.name == 'paragraph' &&
+        from.parent.content.size == 0 &&
+        from.depth > 3 &&
+        const {'listItem', 'taskItem'}.contains(from.node(from.depth - 1).type.name) &&
+        from.node(from.depth - 1).childCount == 1 &&
+        from.index(from.depth - 2) == from.node(from.depth - 2).childCount - 1 &&
+        BlockMove.containerTypes.contains(from.node(from.depth - 3).type.name) &&
+        from.index(from.depth - 3) == from.node(from.depth - 3).childCount - 1) {
+      if (dispatch != null) {
+        final list = from.node(from.depth - 2);
+        final container = from.node(from.depth - 3);
+        final transaction = state.transaction;
+        if (list.childCount > 1) {
+          transaction.delete(from.before(from.depth - 1), from.after(from.depth - 1));
+        } else if (container.childCount > 1) {
+          transaction.delete(from.before(from.depth - 2), from.after(from.depth - 2));
+        } else {
+          transaction.replaceWith(from.before(from.depth - 2), from.after(from.depth - 2), state.schema.nodes['paragraph']!.create());
+        }
+        final position = transaction.mapping.map(from.after(container.type.name == 'detailsContent' ? from.depth - 4 : from.depth - 3));
+        transaction.insert(position, list.type.create(null, [from.node(from.depth - 1).type.createAndFill()!]));
+        dispatch(transaction.setSelection(TextSelection.create(transaction.doc, position + 3)).scrollIntoView());
+      }
+      return true;
+    }
+    if (selection.empty && from.parent.type.name == 'paragraph' && from.parent.content.size == 0 && from.depth > 1) {
+      final callout = from.node(from.depth - 1);
+      if (callout.type.name == 'callout' && from.index(from.depth - 1) == callout.childCount - 1) {
+        if (dispatch != null) {
+          final transaction = state.transaction;
+          if (callout.childCount > 1) transaction.delete(from.before(), from.after());
+          final position = transaction.mapping.map(from.after(from.depth - 1));
+          transaction.insert(position, state.schema.nodes['paragraph']!.create());
+          dispatch(transaction.setSelection(TextSelection.create(transaction.doc, position + 1)).scrollIntoView());
+        }
+        return true;
+      }
+    }
+    final wrapper = from.depth > 1 ? from.node(from.depth - 1).type.name : '';
+    if (selection.empty && from.parentOffset == 0 && from.parent.content.size > 0 && from.index(from.depth - 1) == 0 && ((wrapper == 'blockquote' && from.parent.type.name == 'paragraph') || from.parent.type.name == 'detailsSummary' || (wrapper == 'taskItem' && from.node(-1).attrs['checked'] == true))) {
+      final empty = wrapper == 'blockquote' ? state.schema.nodes['paragraph']!.create() : from.node(from.depth - 1).type.createAndFill(wrapper == 'taskItem' ? {'checked': true} : null);
+      if (empty == null) return false;
+      if (dispatch != null) {
+        final transaction = state.transaction.insert(from.before(from.depth - 1), empty);
+        dispatch(transaction.setSelection(TextSelection.create(transaction.doc, from.pos + empty.nodeSize)).scrollIntoView());
+      }
+      return true;
+    }
+    if (selection is! TextSelection || !from.sameParent(to) || from.parentOffset == 0 || (withTitle && from.depth == 1 && from.index(0) == 0)) return false;
+    final heading = from.parent.type.name == 'heading';
+    final quote = from.depth > 1 && from.parent.type.name == 'paragraph' && from.node(from.depth - 1).type.name == 'blockquote';
+    if (!quote && !(heading && to.parentOffset < to.parent.content.size)) return false;
+    if (dispatch != null) {
+      final transaction = state.transaction.deleteSelection();
+      final position = transaction.selection.from;
+      transaction.split(position, 1, [NodeTypeWithAttrs(state.schema.nodes['paragraph']!)]);
+      var caret = position + 2;
+      if (quote) {
+        final start = transaction.doc.resolve(caret);
+        final range = start.blockRange(transaction.doc.resolve(start.end(start.depth - 1)));
+        final target = range == null ? null : Structure.liftTarget(range);
+        if (range != null && target != null) {
+          final steps = transaction.steps.length;
+          transaction.lift(range, target);
+          caret = transaction.mapping.slice(steps).map(caret);
+        }
+      }
+      dispatch(transaction.setSelection(TextSelection.create(transaction.doc, caret)).scrollIntoView());
+    }
+    return true;
+  }
+
+  static bool removeEmptyBlock(EditorState state, Dispatch? dispatch) {
+    final selection = state.selection;
+    final from = selection.resolvedFrom;
+    final item = from.depth > 1 && const {'listItem', 'taskItem'}.contains(from.node(from.depth - 1).type.name);
+    final depth = item ? from.depth - 1 : from.depth;
+    final next = from.index(depth - 1) < from.node(depth - 1).childCount - 1 ? from.node(depth - 1).child(from.index(depth - 1) + 1) : null;
+    if (!selection.empty || from.parent.type.name != 'paragraph' || from.parent.content.size > 0 || (item && from.node(from.depth - 1).childCount > 1) || next == null || next.isAtom) return false;
+    if (dispatch == null) return true;
+    final transaction = state.transaction.delete(from.before(depth), from.after(depth));
+    dispatch(transaction.setSelection(Selection.near(transaction.doc.resolve(from.before(depth)))).scrollIntoView());
+    return true;
+  }
+
+  static List<int> adjacentListJoins(Node node, int start, List<int> joins) {
+    Node? previous;
+    node.forEach((child, offset, index) {
+      if (previous?.type == child.type && listTypes.contains(child.type.name) && (child.type.name != 'orderedList' || child.attrs['start'] == 1)) joins.add(start + offset);
+      if (!child.isTextblock && !child.isAtom) adjacentListJoins(child, start + offset + 1, joins);
+      previous = child;
+    });
+    return joins;
+  }
+
+  static bool joinOutOfContainer(EditorCore editor, EditorState state, Dispatch? dispatch) {
+    final selection = state.selection;
+    final from = selection.resolvedFrom;
+    if (!selection.empty || !from.parent.isTextblock || from.parent.type.spec.code || from.parentOffset != 0) return false;
+    final range = from.depth > 2 && listTypes.contains(from.node(from.depth - 2).type.name) && (from.index(from.depth - 1) > 0 || (from.depth > 4 && listTypes.contains(from.node(from.depth - 4).type.name))) ? from.blockRange(state.doc.resolve(from.end(-1))) : null;
+    final liftDepth = range == null ? null : Structure.liftTarget(range);
+    if (range != null && liftDepth != null) {
+      if (dispatch != null) dispatch(state.transaction.lift(range, liftDepth).scrollIntoView());
+      return true;
+    }
+    final container = from.node(from.depth - 1);
+    final index = from.index(from.depth - 1);
+    final first = index == 0 && BlockMove.containerTypes.contains(container.type.name);
+    final sibling = index > 0 ? container.child(index - 1) : null;
+    final siblingPosition = from.before() - (sibling?.nodeSize ?? 0);
+    if (!first && sibling?.type.name != 'callout' && sibling?.type.name != 'details' && sibling?.type.name != 'horizontalRule' && !listTypes.contains(sibling?.type.name)) return false;
+    final filler = sibling?.type.name == 'details' && sibling!.lastChild!.childCount == 1 && sibling.lastChild!.firstChild!.isTextblock && sibling.lastChild!.firstChild!.content.size == 0;
+    final previous = !first && sibling!.type.name == 'details' && (filler || !BlockMove.isOpenContainer(editor, sibling, siblingPosition)) ? TextSelection.create(state.doc, siblingPosition + sibling.firstChild!.nodeSize) : Selection.findFrom(state.doc.resolve(from.before()), -1, true);
+    if (previous == null) return false;
+    final target = previous.resolvedFrom.parent;
+    if (!target.canReplace(target.childCount, target.childCount, from.parent.content)) return false;
+    if (dispatch != null) {
+      final transaction = state.transaction;
+      if (!first || container.childCount > 1) {
+        transaction.delete(from.before(), from.after());
+      } else if (container.type.name == 'callout') {
+        transaction.delete(from.before(from.depth - 1), from.after(from.depth - 1));
+      } else {
+        transaction.replaceWith(from.before(), from.after(), [state.schema.nodes['paragraph']!.create()]);
+      }
+      transaction.insert(previous.from, from.parent.content);
+      dispatch(transaction.setSelection(TextSelection.create(transaction.doc, previous.from)).scrollIntoView());
+    }
+    return true;
+  }
+
+  static bool nestUnderPreviousList(EditorCore editor, EditorState state, Dispatch? dispatch) {
+    final from = state.selection.resolvedFrom;
+    final range = BlockMove.selectedRange(editor, state.selection) ?? (from.parent.type.name == 'detailsSummary' ? state.doc.resolve(from.before(-1)).blockRange(state.doc.resolve(from.after(-1))) : from.blockRange());
+    final sibling = range != null && range.startIndex > 0 && !listTypes.contains(range.parent.type.name) && from.parent.type.spec.code != true ? range.parent.child(range.startIndex - 1) : null;
+    if (range != null && sibling != null && (sibling.type.name == 'details' || listTypes.contains(sibling.type.name))) {
+      if (dispatch == null) return true;
+      final siblingPosition = range.start - sibling.nodeSize;
+      if (sibling.type.name == 'details' && !editor.isToggleOpen(siblingPosition)) editor.toggleDetails?.call(siblingPosition);
+      final last = sibling.lastChild!;
+      final filler = sibling.type.name == 'details' && last.childCount == 1 && last.firstChild!.isTextblock && last.firstChild!.content.size == 0 ? last.firstChild!.nodeSize : 0;
+      final transaction = state.transaction.delete(range.start, range.end).replaceWith(range.start - 2 - filler, range.start - 2, state.doc.slice(range.start, range.end).content);
+      BlockMove.setMovedSelection(transaction, state.selection, -2 - filler);
+      dispatch(BlockSelection.spansBlocks(state) ? transaction.setMeta(EditorMeta.selectBlock, true) : transaction);
+      return true;
+    }
+    if (from.depth < 3 || !const {'listItem', 'taskItem'}.contains(from.node(-1).type.name) || from.index(-2) != 0 || from.index(-3) == 0) return false;
+    final list = from.node(-2);
+    final previous = from.node(-3).child(from.index(-3) - 1);
+    final toggle = previous.type.name == 'details';
+    if (!listTypes.contains(previous.type.name) && !toggle) return false;
+    if (dispatch == null) return true;
+    final item = from.node(-1);
+    final last = previous.lastChild!;
+    final lastPosition = from.before(-2) - 1 - last.nodeSize;
+    final togglePosition = from.before(-2) - previous.nodeSize;
+    if (toggle && !editor.isToggleOpen(togglePosition)) editor.toggleDetails?.call(togglePosition);
+    final empty = toggle && last.childCount == 1 && last.firstChild!.isTextblock && last.firstChild!.content.size == 0;
+    final moved = empty
+        ? last.copy(Fragment.from(list.type.create(list.attrs, [item])))
+        : last.lastChild!.type == list.type
+        ? last.copy(last.content.replaceChild(last.childCount - 1, last.lastChild!.copy(last.lastChild!.content.addToEnd(item))))
+        : last.copy(last.content.addToEnd(list.type.create(list.attrs, [item])));
+    final transaction = list.childCount == 1 ? state.transaction.delete(from.before(-2), from.after(-2)) : state.transaction.delete(from.before(-1), from.after(-1));
+    transaction.replaceWith(lastPosition, lastPosition + last.nodeSize, moved);
+    final start = lastPosition + moved.nodeSize - 2 - item.nodeSize;
+    dispatch(transaction.setSelection(TextSelection.create(transaction.doc, start + (from.pos - from.before(-1)))).scrollIntoView());
+    return true;
+  }
+
+  static bool pullNextBlock(EditorCore editor, EditorState state, Dispatch? dispatch) {
+    if (removeEmptyBlock(state, dispatch)) return true;
     final selection = state.selection;
     final from = selection.resolvedFrom;
     if (!selection.empty || !from.parent.isTextblock || from.parentOffset != from.parent.content.size) return false;
-    final after = from.after();
-    final list = state.doc.nodeAt(after);
-    final item = list?.firstChild;
-    if (list == null || !listTypes.contains(list.type.name) || item == null || item.childCount != 1 || !item.firstChild!.isTextblock) return false;
+    var depth = from.depth;
+    while (depth > 2 && const {'listItem', 'taskItem'}.contains(from.node(depth - 1).type.name) && from.index(depth - 1) == from.node(depth - 1).childCount - 1 && from.index(depth - 2) == from.node(depth - 2).childCount - 1) {
+      depth -= 2;
+    }
+    final container = from.node(depth - 1);
+    final leaving = depth > 1 && BlockMove.containerTypes.contains(container.type.name) && from.index(depth - 1) == container.childCount - 1;
+    final summary = from.parent.type.name == 'detailsSummary';
+    final open = summary && editor.isToggleOpen(from.before(-1));
+    var after = open
+        ? from.after() + 1
+        : summary
+            ? from.after(-1)
+            : leaving
+                ? from.after(container.type.name == 'callout' ? depth - 1 : depth - 2)
+                : from.after(depth);
+    final divider = !leaving && state.doc.nodeAt(after)?.type.name == 'horizontalRule';
+    if (divider) after += state.doc.nodeAt(after)!.nodeSize;
+    final next = state.doc.nodeAt(after);
+    final transaction = state.transaction;
+    final Node source;
+    if (next != null && listTypes.contains(next.type.name) && next.firstChild!.firstChild!.isTextblock) {
+      final item = next.firstChild!;
+      source = item.firstChild!;
+      final blocks = <Node>[];
+      item.content.cut(source.nodeSize).addToEnd(next.copy(next.content.cut(item.nodeSize))).forEach((node, offset, index) {
+        final last = blocks.isEmpty ? null : blocks.last;
+        if (last?.type == node.type && listTypes.contains(node.type.name)) {
+          blocks.last = last!.copy(last.content.append(node.content));
+        } else if (node.childCount > 0 || !listTypes.contains(node.type.name)) {
+          blocks.add(node);
+        }
+      });
+      transaction.replaceWith(after, after + next.nodeSize, blocks);
+    } else if ((next?.type.name == 'callout' || next?.type.name == 'blockquote') && next!.firstChild!.isTextblock && !next.firstChild!.type.spec.code) {
+      source = next.firstChild!;
+      transaction.delete(next.childCount == 1 ? after : after + 1, next.childCount == 1 ? after + next.nodeSize : after + 1 + source.nodeSize);
+    } else if (next?.type.name == 'details') {
+      source = next!.firstChild!;
+      transaction.replaceWith(after, after + next.nodeSize, next.lastChild!.content);
+    } else if ((leaving || divider || summary || depth < from.depth) && next != null && next.isTextblock && (!next.type.spec.code || (summary && !open))) {
+      source = next;
+      if (open && from.node(-1).lastChild!.childCount == 1) {
+        transaction.replaceWith(after, after + next.nodeSize, state.schema.nodes['paragraph']!.create());
+      } else {
+        transaction.delete(after, after + next.nodeSize);
+      }
+    } else {
+      return false;
+    }
     if (dispatch != null) {
-      final transaction = list.childCount == 1 ? state.transaction.delete(after, after + list.nodeSize) : state.transaction.delete(after + 1, after + 1 + item.nodeSize);
-      transaction.insert(from.pos, item.firstChild!.content);
+      final text = source.textBetween(0, source.content.size, null, '\n');
+      transaction.insert(from.pos, !from.parent.type.spec.code ? source.content : text.isNotEmpty ? state.schema.text(text) : Fragment.empty);
       dispatch(transaction.setSelection(TextSelection.create(transaction.doc, from.pos)).scrollIntoView());
     }
     return true;
@@ -289,7 +540,7 @@ class Behavior {
     return FotionExtension(
       name: BehaviorStorage.name,
       storage: (editor) => BehaviorStorage(blocks: blocks, lockedNodes: lockedNodes, withTitle: withTitle, trailingParagraph: trailingParagraph),
-      keyboardShortcuts: (editor) => {'Mod-a': (state, dispatch, view) => selectAll(editor), 'Delete': (state, dispatch, view) => pullListItem(state, dispatch)},
+      keyboardShortcuts: (editor) => {'Mod-a': (state, dispatch, view) => selectAll(editor), 'Delete': (state, dispatch, view) => pullNextBlock(editor, state, dispatch), 'Backspace': (state, dispatch, view) => joinOutOfContainer(editor, state, dispatch), 'Mod-Backspace': (state, dispatch, view) => mergeIntoPrevious(state, dispatch, withTitle), 'Enter': (state, dispatch, view) => splitLikeNotion(state, dispatch, withTitle), 'Tab': (state, dispatch, view) => nestUnderPreviousList(editor, state, dispatch)},
       handlePaste: pasteMarkdown,
       transformPastedHtml: flattenTables,
       plugins: (editor) {
@@ -319,6 +570,18 @@ class Behavior {
               }
               if (transactions.every((transaction) => transaction.getMeta(EditorMeta.pinned) == true)) return null;
               return applyPinnedBlocks(newState, blocks, withTitle, transactions);
+            },
+          )),
+          Plugin(PluginSpec(
+            appendTransaction: (transactions, oldState, newState) {
+              if (!transactions.any((transaction) => transaction.docChanged && !ChangeOrigin.isRemote(transaction))) return null;
+              final joins = adjacentListJoins(newState.doc, 0, []);
+              if (joins.isEmpty) return null;
+              final transaction = newState.transaction;
+              for (final position in joins.reversed) {
+                transaction.join(position);
+              }
+              return EditorMeta.inheritHistory(transaction, transactions);
             },
           )),
           Plugin(PluginSpec(

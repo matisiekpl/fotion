@@ -29,13 +29,17 @@ class SlashMenu {
           SuggestionConfig(
             char: '/',
             allowedPrefixes: const [' '],
+            allowSpaces: true,
             decorationClass: 'votion-slash-query',
             decorationContent: placeholder,
             allow: (editor, state, range) {
               if (!(enabled?.call() ?? true) || !editor.editable) return false;
               final resolved = state.doc.resolve(range.from);
               if (resolved.parent.type.spec.code) return false;
-              return !(withTitle && resolved.depth == 1 && resolved.index(0) == 0);
+              if (withTitle && resolved.depth == 1 && resolved.index(0) == 0) return false;
+              final query = state.doc.textBetween(range.from + 1, range.to);
+              if (query.startsWith(RegExp(r'\s'))) return false;
+              return !query.contains(RegExp(r'\s')) || CommandRegistry.filter(items(), query, editor).isNotEmpty;
             },
           ),
         ),

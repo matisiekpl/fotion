@@ -79,7 +79,7 @@ void main() {
         expect(harness.types.first, 'taskList');
         expect(harness.editor.state.doc.firstChild!.firstChild!.attrs['checked'], true);
       },
-      '> ': (harness) => expect(harness.types.first, 'blockquote'),
+      '> ': (harness) => expect(harness.types.first, 'details'),
       '" ': (harness) => expect(harness.types.first, 'blockquote'),
     };
     for (final entry in cases.entries) {
@@ -92,6 +92,30 @@ void main() {
         expect(harness.editor.state.doc.textContent, 'item');
       });
     }
+  });
+
+  group('modified backspace', () {
+    testWidgets('deletes a word with option backspace and the line start with command backspace', (tester) async {
+      await withPlatform(TargetPlatform.macOS, () async {
+        final harness = await pumpEditor(tester, value: FotionTester.paragraphs(['one', 'alpha beta gamma']));
+        await harness.tapText('alpha beta gamma', offset: 16);
+        await harness.pressKey(LogicalKeyboardKey.backspace, alt: true);
+        expect(harness.texts, ['one', 'alpha beta ']);
+        await harness.pressKey(LogicalKeyboardKey.backspace, meta: true);
+        expect(harness.texts, ['one', '']);
+        await tester.pumpWidget(const SizedBox());
+      });
+    });
+
+    testWidgets('merges into the block before with command backspace at the start', (tester) async {
+      await withPlatform(TargetPlatform.macOS, () async {
+        final harness = await pumpEditor(tester, value: FotionTester.paragraphs(['one', 'two']));
+        await harness.tapText('two', offset: 0);
+        await harness.pressKey(LogicalKeyboardKey.backspace, meta: true);
+        expect(harness.texts, ['onetwo']);
+        await tester.pumpWidget(const SizedBox());
+      });
+    });
   });
 
   group('arrow navigation', () {
@@ -136,6 +160,50 @@ void main() {
       await harness.typeText('!');
       expect(harness.texts.first, 'Title!');
     });
+
+    for (final (forward, backward) in [(LogicalKeyboardKey.arrowDown, LogicalKeyboardKey.arrowUp), (LogicalKeyboardKey.arrowRight, LogicalKeyboardKey.arrowLeft)]) {
+      testWidgets('${forward.keyLabel} and ${backward.keyLabel} skip the content of a closed toggle', (tester) async {
+        final harness = await pumpEditor(tester, value: {
+          'type': 'doc',
+          'content': [
+            {
+              'type': 'details',
+              'content': [
+                {
+                  'type': 'detailsSummary',
+                  'content': [
+                    {'type': 'text', 'text': 'Head'},
+                  ],
+                },
+                {
+                  'type': 'detailsContent',
+                  'content': [
+                    {
+                      'type': 'paragraph',
+                      'content': [
+                        {'type': 'text', 'text': 'Kid'},
+                      ],
+                    },
+                  ],
+                },
+              ],
+            },
+            {
+              'type': 'paragraph',
+              'content': [
+                {'type': 'text', 'text': 'After'},
+              ],
+            },
+          ],
+        });
+        await harness.tapText('Head', offset: 4);
+        await harness.pressKey(forward);
+        expect(harness.editor.state.selection.resolvedHead.parent.textContent, 'After');
+        await harness.tapText('After', offset: 0);
+        await harness.pressKey(backward);
+        expect(harness.editor.state.selection.resolvedHead.parent.textContent, 'Head');
+      });
+    }
   });
 
   group('select all', () {
