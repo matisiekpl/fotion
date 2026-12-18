@@ -211,9 +211,9 @@ class KeyboardToolbarState extends State<KeyboardToolbar> {
           button('moveUp', FotionIcons.arrowUp, () => editor.chain().focus().moveBlockUp().run(), label: LabelKey.moveUp),
           button('moveDown', FotionIcons.arrowDown, () => editor.chain().focus().moveBlockDown().run(), label: LabelKey.moveDown),
         ],
-        button('slash', FotionIcons.plus, () => switchTo(ToolbarMode.insert), active: mode == ToolbarMode.insert, label: LabelKey.insertBlock),
+        if (menu.commands.isNotEmpty) button('slash', FotionIcons.plus, () => switchTo(ToolbarMode.insert), active: mode == ToolbarMode.insert, label: LabelKey.insertBlock),
         button('format', FotionIcons.text, () => enter(ToolbarMode.format), text: 'Aa', label: LabelKey.formatText),
-        button(
+        if (Mentions.hasAtMention(editor.extensions)) button(
           'mention',
           FotionIcons.plus,
           () {

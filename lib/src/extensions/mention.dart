@@ -189,11 +189,14 @@ class Mentions {
     );
   }
 
+  static bool hasAtMention(List<FotionExtension> extensions) {
+    return extensions.any((extension) => extension.name.startsWith(prefix) && extension.options['char'] == '@');
+  }
+
   static List<FotionExtension> dateExtensions(List<FotionExtension> extensions, DateMentionsConfig config) {
-    final hasAtMention = extensions.any((extension) => extension.name.startsWith(prefix) && extension.options['char'] == '@');
     return [
       FotionExtension(name: datesName, options: {'config': config}),
-      if (!hasAtMention) create(MentionOptions(name: 'dates', char: '@', items: (query, token) => const [])),
+      if (!hasAtMention(extensions)) create(MentionOptions(name: 'dates', char: '@', items: (query, token) => const [])),
     ];
   }
 }
