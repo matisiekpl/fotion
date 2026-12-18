@@ -194,6 +194,7 @@ class FotionEditor extends StatefulWidget {
   final DateTime Function()? today;
   final FocusNode? focusNode;
   final EdgeInsets? padding;
+  final Color? background;
 
   const FotionEditor({
     super.key,
@@ -246,6 +247,7 @@ class FotionEditor extends StatefulWidget {
     this.today,
     this.focusNode,
     this.padding,
+    this.background,
   });
 
   PlaceholderOption get placeholderOption {
@@ -495,7 +497,7 @@ class FotionEditorState extends State<FotionEditor> {
     return FotionTheme(
       data: data,
       child: ColoredBox(
-        color: data.background,
+        color: widget.background ?? data.background,
         child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
           if (widget.toolbarBuilder != null) KeyedSubtree(key: FotionKeys.toolbar, child: widget.toolbarBuilder!(context, controller)),
           Stack(children: [
