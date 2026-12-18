@@ -1,24 +1,22 @@
 import 'package:desktop_drop/desktop_drop.dart';
 import 'package:flutter/widgets.dart';
+import 'package:fotion/fotion.dart';
 
-import '../core/editor.dart';
-import 'services.dart';
-
-class FotionDesktopDrop {
+class DemoDesktopDrop {
   static Widget builder(Widget child, FotionDropCallbacks callbacks) {
     return DropTarget(
-      onEnter: (details) => callbacks.onUpdate(details.globalPosition),
-      onMove: (details) => callbacks.onUpdate(details.globalPosition),
-      onLeave: callbacks.onExit,
-      onDrop: (details) async {
+      onDragEntered: (details) => callbacks.onUpdate(details.globalPosition),
+      onDragUpdated: (details) => callbacks.onUpdate(details.globalPosition),
+      onDragExited: (details) => callbacks.onExit(),
+      onDragDone: (details) async {
         final files = <UploadFile>[];
-        for (final item in details.items) {
-          if (item is! DropFileItem) continue;
+        for (final item in details.files) {
+          if (item is DropItemDirectory) continue;
           files.add(UploadFile(
             name: item.name,
-            size: await item.file.length() ?? 0,
+            size: await item.length(),
             mimeType: item.mimeType ?? FotionServices.mimeTypeOf(item.name),
-            reader: item.file.readAsBytes,
+            reader: item.readAsBytes,
           ));
         }
         callbacks.onDrop(details.globalPosition, files);

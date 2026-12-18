@@ -24,7 +24,6 @@ export 'src/i18n/labels.dart' show FotionLocale, FotionLabels, LabelKey;
 export 'src/theme/colors.dart' show ColorToken;
 export 'src/theme/theme.dart' show FotionThemeMode, FotionThemeData, FotionTheme, FotionBrightness;
 export 'src/view/controls.dart' show PointerTap, StopEventRegion;
-export 'src/view/desktop_drop.dart' show FotionDesktopDrop;
 export 'src/view/editor_view.dart' show FotionViewHooks, FotionLongPress, FotionNodePopover, HoveredBlock;
 export 'src/view/icons.dart' show FotionIcon, FotionIconData, FotionIcons;
 export 'src/view/keys.dart' show FotionKeys;

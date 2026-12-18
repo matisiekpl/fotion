@@ -122,17 +122,16 @@ class FotionServices {
       UploadKind.video => FileType.video,
       _ => FileType.any,
     };
-    final result = await FilePicker.platform.pickFiles(type: type, allowMultiple: true, withData: kIsWeb);
-    if (result == null) return const [];
+    final files = await FilePicker.pickFiles(type: type);
     return [
-      for (final file in result.files)
+      for (final file in files)
         UploadFile(
           name: file.name,
-          size: file.size,
+          size: await file.length() ?? 0,
           mimeType: mimeTypeOf(file.name),
-          bytes: file.bytes,
-          path: kIsWeb ? null : file.path,
-          reader: kIsWeb || file.path == null ? null : File(file.path!).readAsBytes,
+          bytes: kIsWeb ? await file.readAsBytes() : null,
+          path: file.path,
+          reader: file.readAsBytes,
         ),
     ];
   }

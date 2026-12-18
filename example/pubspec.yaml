@@ -13,8 +13,8 @@ dependencies:
     path: ../
   shared_preferences: ^2.5.6
   url_launcher: ^6.3.3
-  file_picker: ^7.0.2
-  desktop_drop: ^0.9.2
+  file_picker: ^13.6.3
+  desktop_drop: ^0.8.4
   video_player: ^2.14.1
 
 dev_dependencies:

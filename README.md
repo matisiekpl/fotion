@@ -254,7 +254,7 @@ These rules hold with and without collaboration:
 
 Builders: `headerBuilder`, `toolbarBuilder`, `bubbleMenuBuilder`, `nodePopoverBuilder`, `emptyBuilder`, `overlayBuilder`.
 
-Platform services (links, file picking, clipboard, video playback, desktop drop, recent emoji storage) are set through `FotionServices`. `FotionVideoPlayer.builder` and `FotionDesktopDrop.builder` plug in `video_player` and `desktop_drop`.
+Platform services (links, file picking, clipboard, video playback, desktop drop, recent emoji storage) are set through `FotionServices`. `FotionVideoPlayer.builder` plugs in `video_player`. `dropTarget` takes a builder that receives files dragged from other apps; `example/lib/desktop_drop.dart` implements it with `desktop_drop`.
 
 ## Example
 
