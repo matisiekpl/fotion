@@ -29,39 +29,34 @@ class BlockIds {
 
   static String generate() => generator.v4();
 
-  static List<({int from, int to})> changedRanges(Node oldDocument, List<Transaction> transactions) {
-    final transform = Transform(oldDocument);
+  static List<({int from, int to})> changedRanges(List<Transaction> transactions) {
+    final mapping = Mapping();
+    final changed = <({int index, int from, int to})>[];
     for (final transaction in transactions) {
-      for (final step in transaction.steps) {
-        transform.maybeStep(step);
+      for (var index = 0; index < transaction.steps.length; index++) {
+        final step = transaction.steps[index];
+        final stepMap = transaction.mapping.maps[index];
+        if (!ChangeOrigin.isRemote(transaction)) {
+          final position = mapping.maps.length;
+          if (step is AddMarkStep) changed.add((index: position, from: step.from, to: step.to));
+          if (step is RemoveMarkStep) changed.add((index: position, from: step.from, to: step.to));
+          stepMap.forEach((oldStart, oldEnd, newStart, newEnd) => changed.add((index: position, from: oldStart, to: oldEnd)));
+        }
+        mapping.appendMap(stepMap);
       }
     }
-    final ranges = <({int from, int to})>[];
-    final mapping = transform.mapping;
-    for (var index = 0; index < mapping.maps.length; index++) {
-      final stepMap = mapping.maps[index];
-      final found = <(int, int)>[];
-      if (stepMap.ranges.isEmpty) {
-        final step = transform.steps[index];
-        if (step is AddMarkStep) found.add((step.from, step.to));
-        if (step is RemoveMarkStep) found.add((step.from, step.to));
-      } else {
-        stepMap.forEach((oldStart, oldEnd, newStart, newEnd) => found.add((oldStart, oldEnd)));
-      }
-      final rest = mapping.slice(index);
-      for (final (from, to) in found) {
-        ranges.add((from: rest.map(from, -1), to: rest.map(to)));
-      }
-    }
-    return ranges;
+    return [
+      for (final (:index, :from, :to) in changed)
+        (from: mapping.slice(index).map(from, -1), to: mapping.slice(index).map(to)),
+    ];
   }
 
-  static Transaction? assign(List<Transaction> transactions, EditorState oldState, EditorState newState, Set<String> types, EditorCore editor) {
+  static Transaction? assign(List<Transaction> transactions, EditorState newState, Set<String> types, EditorCore editor) {
     final initializing = transactions.any((transaction) => transaction.getMeta(EditorMeta.init) == true);
-    final local = [for (final transaction in transactions) if (transaction.docChanged && !ChangeOrigin.isRemote(transaction)) transaction];
-    if (!initializing && local.isEmpty) return null;
+    final local = transactions.any((transaction) => transaction.docChanged && !ChangeOrigin.isRemote(transaction));
+    if (!initializing && !local) return null;
     if (editor.collaborating && !editor.synced) return null;
-    final ranges = initializing ? [(from: 0, to: newState.doc.content.size)] : changedRanges(oldState.doc, local);
+    final ranges = initializing ? [(from: 0, to: newState.doc.content.size)] : changedRanges(transactions);
     bool inRange(int position) => ranges.any((range) => position >= range.from && position <= range.to);
     final occurrences = <String, List<(Node, int)>>{};
     final missing = <(Node, int)>[];
@@ -107,7 +102,7 @@ class BlockIds {
               : entry.value,
       },
       plugins: (editor) => [
-        Plugin(PluginSpec(appendTransaction: (transactions, oldState, newState) => assign(transactions, oldState, newState, typeSet, editor))),
+        Plugin(PluginSpec(appendTransaction: (transactions, oldState, newState) => assign(transactions, newState, typeSet, editor))),
       ],
     );
   }

@@ -7,6 +7,7 @@ import 'package:fotion/src/collaboration/yjs/yjs.dart';
 import 'package:fotion/src/core/editor.dart';
 import 'package:fotion/src/core/origin.dart';
 import 'package:fotion/src/extensions/collaboration.dart';
+import 'package:fotion/src/extensions/ids.dart';
 
 import 'helpers.dart';
 
@@ -45,6 +46,37 @@ void main() {
   }
 
   group('collaboration', () {
+    test('identifies the paragraph appended after a remote change that outgrew the document', () {
+      final (first, second) = connectedPeers();
+      final editor = peerEditor(second);
+      final fragment = first.document.getXmlFragment('doc');
+      for (final text in ['a block much longer than the empty document', 'another block written by a program']) {
+        final block = YXmlElement('codeBlock')..setAttribute('id', text);
+        first.document.transact((transaction) {
+          block.insert(0, [YXmlText(text)]);
+          fragment.insert(fragment.length, [block]);
+        });
+        final blocks = [for (var index = 0; index < editor.state.doc.childCount; index++) editor.state.doc.child(index)];
+        expect(blocks.last.type.name, 'paragraph');
+        expect([for (final block in blocks) if (block.textContent.isNotEmpty) block.attrs['id']], contains(text));
+        final identifiers = [for (final block in blocks) block.attrs['id']];
+        expect(identifiers, everyElement(isA<String>()));
+        expect(identifiers.toSet(), hasLength(identifiers.length));
+      }
+    });
+
+    test('tracks local changes across a remote change between them', () {
+      final editor = TestEditor.create(content: TestEditor.paragraphs(['one', 'two']));
+      cleanups.add(editor.destroy);
+      final end = editor.state.doc.content.size;
+      final local = editor.state.transaction..insertText('!', end - 1);
+      final remote = editor.state.apply(local).transaction
+        ..insertText('remote ', 1)
+        ..setMeta(ChangeOrigin.remoteMeta, true);
+      expect(BlockIds.changedRanges([local, remote]), [(from: end + 6, to: end + 7)]);
+      expect(BlockIds.changedRanges([remote]), isEmpty);
+    });
+
     test('syncs concurrent edits in different blocks', () {
       final (first, second) = connectedPeers();
       final left = peerEditor(first);
