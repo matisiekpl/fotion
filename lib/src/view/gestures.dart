@@ -221,8 +221,7 @@ class EditorGestures {
     if (hit == null || selection is! pm.TextSelection) return;
     final document = state.doc;
     final fixed = document.resolve(start ? selection.to : selection.from);
-    final position = hit.position.clamp(fixed.start(), fixed.end());
-    if (start ? position >= fixed.pos : position <= fixed.pos) return;
-    dispatchSelection(pm.TextSelection.between(fixed, document.resolve(position)));
+    if (start ? hit.position >= fixed.pos : hit.position <= fixed.pos) return;
+    dispatchSelection(pm.TextSelection.between(fixed, document.resolve(hit.position)));
   }
 }

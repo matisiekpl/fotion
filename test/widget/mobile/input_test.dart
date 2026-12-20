@@ -43,7 +43,7 @@ void main() {
       expect(harness.inside(find.byKey(FotionKeys.contextMenu)), isTrue);
     });
 
-    mobileTest('dragging a handle into the next block stops the selection at the end of its own block', (tester) async {
+    mobileTest('dragging a handle into the next block selects text across both blocks', (tester) async {
       final harness = await pumpPlain(tester, FotionTester.paragraphs(['hello brave world', 'second line']));
       await harness.doubleTouch(harness.offsetOf('brave', offset: 2));
       final handle = await tester.startGesture(tester.getCenter(find.byKey(FotionKeys.selectionHandleEnd)));
@@ -53,15 +53,54 @@ void main() {
       await tester.pump();
       final selection = harness.editor.state.selection;
       expect(selection, isA<pm.TextSelection>());
-      expect(harness.editor.state.doc.textBetween(selection.from, selection.to, ' '), 'brave world');
+      expect(harness.editor.state.doc.textBetween(selection.from, selection.to, ' '), 'brave world sec');
       expect(find.byKey(FotionKeys.selectionHandleStart), findsOneWidget);
       expect(find.byKey(FotionKeys.selectionHandleEnd), findsOneWidget);
       expect(harness.textBlockContaining('hello brave world').paintData.selectionStart, 6);
-      expect(harness.textBlockContaining('second line').paintData.selectionEnd, isNull);
+      expect(harness.textBlockContaining('second line').paintData.selectionStart, 0);
+      expect(harness.textBlockContaining('second line').paintData.selectionEnd, 3);
       expect(find.byKey(FotionKeys.contextMenu), findsOneWidget);
     });
 
-    mobileTest('dragging the start handle into the block above stops the selection at the start of its own block', (tester) async {
+    mobileTest('dragging a handle from a paragraph into a list selects across both', (tester) async {
+      final harness = await pumpPlain(tester, {
+        'type': 'doc',
+        'content': [
+          {
+            'type': 'paragraph',
+            'content': [
+              {'type': 'text', 'text': 'Scanned medicines:'},
+            ],
+          },
+          {
+            'type': 'bulletList',
+            'content': [
+              {
+                'type': 'listItem',
+                'content': [
+                  {
+                    'type': 'paragraph',
+                    'content': [
+                      {'type': 'text', 'text': 'Polsart 40 mg'},
+                    ],
+                  },
+                ],
+              },
+            ],
+          },
+        ],
+      });
+      await harness.doubleTouch(harness.offsetOf('Scanned medicines:', offset: 2));
+      final handle = await tester.startGesture(tester.getCenter(find.byKey(FotionKeys.selectionHandleEnd)));
+      await handle.moveTo(harness.offsetOf('Polsart 40 mg', offset: 7));
+      await handle.up();
+      await tester.pump();
+      final selection = harness.editor.state.selection;
+      expect(harness.editor.state.doc.textBetween(selection.from, selection.to, ' '), 'Scanned medicines: Polsart');
+      expect(harness.textBlockContaining('Polsart 40 mg').paintData.selectionEnd, 7);
+    });
+
+    mobileTest('dragging the start handle into the block above selects text across both blocks', (tester) async {
       final harness = await pumpPlain(tester, FotionTester.paragraphs(['hello brave world', 'second line']));
       await harness.doubleTouch(harness.offsetOf('second line', offset: 8));
       final handle = await tester.startGesture(tester.getCenter(find.byKey(FotionKeys.selectionHandleStart)));
@@ -69,7 +108,7 @@ void main() {
       await handle.up();
       await tester.pump();
       final selection = harness.editor.state.selection;
-      expect(harness.editor.state.doc.textBetween(selection.from, selection.to, ' '), 'second line');
+      expect(harness.editor.state.doc.textBetween(selection.from, selection.to, ' '), 'lo brave world second line');
     });
 
     mobileTest('backspace from the keyboard deletes a selection across blocks and joins them', (tester) async {
@@ -170,7 +209,7 @@ void main() {
       await tester.pump();
       expect(scroll.pixels, 100);
       expect(harness.view.focusNode.hasPrimaryFocus, isTrue);
-      expect(harness.editor.state.selection.to, harness.positionOf('line 8', 6));
+      expect(harness.editor.state.selection.to, harness.positionOf('line 11', 3));
     });
 
     mobileTest('the end handle of a selection ending at a soft wrap stays on the wrapped line', (tester) async {
